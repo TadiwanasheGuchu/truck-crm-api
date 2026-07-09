@@ -10,10 +10,12 @@ from app.core.database import get_db
 from app.core.deps import get_current_user, require_roles
 from app.models.driver import Driver, DriverStatus
 from app.models.trip import Trip, TripSegment, TripStatus
-from app.models.user import User
+from app.models.user import User, UserRole
 from app.schemas.common import Page
+from app.schemas.dispatch import ScheduleItem
 from app.schemas.driver import DriverCreate, DriverResponse, DriverUpdate
 from app.services.crud import apply_sort, commit_or_conflict, paginate
+from app.services.dispatch import upcoming_segments
 
 router = APIRouter(prefix="/drivers", tags=["Drivers"])
 
@@ -83,6 +85,21 @@ def get_driver(
     db: Session = Depends(get_db),
 ):
     return _get_or_404(driver_id, db, current_user)
+
+
+@router.get("/{driver_id}/schedule", response_model=list[ScheduleItem])
+def driver_schedule(
+    driver_id: int,
+    current_user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    driver = _get_or_404(driver_id, db, current_user)
+    if current_user.role == UserRole.driver and current_user.driver_id != driver.id:
+        raise HTTPException(
+            status_code=403, detail="Drivers can only view their own schedule"
+        )
+    segments = upcoming_segments(db, current_user.company_id, driver_id=driver.id)
+    return [ScheduleItem.from_segment(s) for s in segments]
 
 
 @router.patch("/{driver_id}", response_model=DriverResponse)

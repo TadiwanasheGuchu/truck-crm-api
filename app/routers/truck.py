@@ -12,8 +12,10 @@ from app.models.trip import Trip, TripSegment, TripStatus
 from app.models.truck import Truck, TruckStatus
 from app.models.user import User
 from app.schemas.common import Page
+from app.schemas.dispatch import ScheduleItem
 from app.schemas.truck import TruckCreate, TruckResponse, TruckUpdate
 from app.services.crud import apply_sort, commit_or_conflict, paginate
+from app.services.dispatch import upcoming_segments
 
 router = APIRouter(prefix="/trucks", tags=["Trucks"])
 
@@ -89,6 +91,17 @@ def get_truck(
     db: Session = Depends(get_db),
 ):
     return _get_or_404(truck_id, db, current_user)
+
+
+@router.get("/{truck_id}/schedule", response_model=list[ScheduleItem])
+def truck_schedule(
+    truck_id: int,
+    current_user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    truck = _get_or_404(truck_id, db, current_user)
+    segments = upcoming_segments(db, current_user.company_id, truck_id=truck.id)
+    return [ScheduleItem.from_segment(s) for s in segments]
 
 
 @router.patch("/{truck_id}", response_model=TruckResponse)

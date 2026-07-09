@@ -162,21 +162,28 @@ def test_delete_truck_on_active_trip_blocked(client, admin_headers):
         == 409
     )
 
-    # completing the trip unblocks deletion
-    r = client.patch(
-        f"/api/v1/trips/{trip['id']}", json={"overall_status": "completed"}, headers=admin_headers
-    )
-    assert r.status_code == 200
+    # completing all segments completes the trip and unblocks deletion
+    segment_id = r.json()["id"]
+    for status in ("in_transit", "completed"):
+        r = client.patch(
+            f"/api/v1/trips/segments/{segment_id}/status",
+            json={"status": status},
+            headers=admin_headers,
+        )
+        assert r.status_code == 200, r.text
+    r = client.get(f"/api/v1/trips/{trip['id']}", headers=admin_headers)
+    assert r.json()["overall_status"] == "completed"
     assert client.delete(f"/api/v1/trucks/{truck['id']}", headers=admin_headers).status_code == 204
 
 
 def test_in_progress_trip_cannot_be_deleted(client, admin_headers):
     client_rec = _make_client_record(client, admin_headers)
     trip = _make_trip(client, admin_headers, client_rec["id"])
-    client.patch(
-        f"/api/v1/trips/{trip['id']}", json={"overall_status": "in_progress"},
+    r = client.patch(
+        f"/api/v1/trips/{trip['id']}/status", json={"status": "in_progress"},
         headers=admin_headers,
     )
+    assert r.status_code == 200, r.text
     assert client.delete(f"/api/v1/trips/{trip['id']}", headers=admin_headers).status_code == 409
 
 
@@ -203,6 +210,9 @@ def test_segment_lifecycle_crud(client, admin_headers):
     )
     segment = r.json()
 
+    # segment created with truck+driver is auto-assigned
+    assert segment["status"] == "assigned"
+
     # patch origin
     r = client.patch(
         f"/api/v1/trips/segments/{segment['id']}", json={"origin": "Gweru"},
@@ -211,22 +221,35 @@ def test_segment_lifecycle_crud(client, admin_headers):
     assert r.status_code == 200
     assert r.json()["origin"] == "Gweru"
 
-    # segment with a truck from another company is rejected
+    # assigning a truck from another company is rejected
     headers_b, _ = register_company(client, "Rival Co", "admin_rival")
     r = client.post("/api/v1/trucks/", json={"plate_number": "RIV111"}, headers=headers_b)
     foreign_truck_id = r.json()["id"]
-    r = client.patch(
-        f"/api/v1/trips/segments/{segment['id']}",
-        json={"truck_id": foreign_truck_id},
+    r = client.post(
+        "/api/v1/trips/segments/",
+        json={
+            "trip_id": trip["id"],
+            "origin": "Mutare",
+            "destination": "Masvingo",
+            "sequence_order": 2,
+        },
+        headers=admin_headers,
+    )
+    unassigned = r.json()
+    assert unassigned["status"] == "pending"
+    r = client.post(
+        f"/api/v1/trips/segments/{unassigned['id']}/assign",
+        json={"truck_id": foreign_truck_id, "driver_id": driver["id"]},
         headers=admin_headers,
     )
     assert r.status_code == 404
 
     # in-transit segment cannot be deleted
-    client.patch(
-        f"/api/v1/trips/segments/{segment['id']}", json={"status": "in_transit"},
+    r = client.patch(
+        f"/api/v1/trips/segments/{segment['id']}/status", json={"status": "in_transit"},
         headers=admin_headers,
     )
+    assert r.status_code == 200, r.text
     assert (
         client.delete(f"/api/v1/trips/segments/{segment['id']}", headers=admin_headers).status_code
         == 409

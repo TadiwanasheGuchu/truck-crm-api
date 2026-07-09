@@ -11,6 +11,7 @@ from app.core.config import settings
 from app.routers import auth as auth_router
 from app.routers import client as client_router
 from app.routers import company as company_router
+from app.routers import dispatch as dispatch_router
 from app.routers import driver as driver_router
 from app.routers import trip as trip_router
 from app.routers import truck as truck_router
@@ -41,6 +42,7 @@ app.include_router(truck_router.router, prefix=API_V1)
 app.include_router(driver_router.router, prefix=API_V1)
 app.include_router(client_router.router, prefix=API_V1)
 app.include_router(trip_router.router, prefix=API_V1)
+app.include_router(dispatch_router.router, prefix=API_V1)
 
 
 @app.exception_handler(StarletteHTTPException)
