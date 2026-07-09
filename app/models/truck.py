@@ -1,0 +1,33 @@
+# app/models/truck.py
+import enum
+
+from sqlalchemy import Column, Date, Enum, Float, ForeignKey, Integer, String, UniqueConstraint
+
+from app.core.database import Base
+
+
+class TruckStatus(enum.Enum):
+    active = "active"
+    maintenance = "maintenance"
+    inactive = "inactive"
+
+
+class Truck(Base):
+    __tablename__ = "trucks"
+
+    id = Column(Integer, primary_key=True, index=True)
+    company_id = Column(Integer, ForeignKey("companies.id"), nullable=False)
+    plate_number = Column(String, nullable=False)
+    vin = Column(String, nullable=True)
+    model = Column(String, nullable=True)
+    manufacturer = Column(String, nullable=True)
+    year = Column(Integer, nullable=True)
+    status = Column(Enum(TruckStatus), nullable=False,
+                    default=TruckStatus.active)
+    mileage = Column(Float, nullable=True)
+    last_service_date = Column(Date, nullable=True)
+
+    __table_args__ = (
+        UniqueConstraint("plate_number", "company_id",
+                         name="uq_plate_company"),
+    )

@@ -1,0 +1,69 @@
+# app/main.py
+import logging
+
+from fastapi import FastAPI, Request
+from fastapi.exceptions import RequestValidationError
+from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import JSONResponse
+from starlette.exceptions import HTTPException as StarletteHTTPException
+
+from app.core.config import settings
+from app.routers import client as client_router
+from app.routers import company as company_router
+from app.routers import driver as driver_router
+from app.routers import trip as trip_router
+from app.routers import truck as truck_router
+
+logging.basicConfig(
+    level=logging.INFO,
+    format="%(asctime)s %(levelname)s %(name)s %(message)s",
+)
+logger = logging.getLogger("truck_crm")
+
+app = FastAPI(title="Truck CRM API", version="0.1.0")
+
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=settings.cors_origins_list,
+    allow_credentials=True,
+    allow_methods=["*"],
+    allow_headers=["*"],
+)
+
+API_V1 = "/api/v1"
+
+app.include_router(company_router.router, prefix=API_V1)
+app.include_router(truck_router.router, prefix=API_V1)
+app.include_router(driver_router.router, prefix=API_V1)
+app.include_router(client_router.router, prefix=API_V1)
+app.include_router(trip_router.router, prefix=API_V1)
+
+
+@app.exception_handler(StarletteHTTPException)
+async def http_exception_handler(request: Request, exc: StarletteHTTPException):
+    return JSONResponse(
+        status_code=exc.status_code,
+        content={"detail": exc.detail, "code": exc.status_code},
+    )
+
+
+@app.exception_handler(RequestValidationError)
+async def validation_exception_handler(request: Request, exc: RequestValidationError):
+    return JSONResponse(
+        status_code=422,
+        content={"detail": exc.errors(), "code": 422},
+    )
+
+
+@app.exception_handler(Exception)
+async def unhandled_exception_handler(request: Request, exc: Exception):
+    logger.exception("Unhandled error on %s %s", request.method, request.url.path)
+    return JSONResponse(
+        status_code=500,
+        content={"detail": "Internal server error", "code": 500},
+    )
+
+
+@app.get("/health")
+def health_check():
+    return {"status": "ok"}

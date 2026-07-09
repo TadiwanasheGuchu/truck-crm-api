@@ -1,0 +1,22 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(git *)",
+      "Bash(pip *)",
+      "Bash(python *)",
+      "Bash(alembic *)",
+      "Bash(pytest *)",
+      "Bash(ruff *)",
+      "Bash(uvicorn *)",
+      "Bash(venv/Scripts/*)",
+      "PowerShell(git *)",
+      "PowerShell(pip *)",
+      "PowerShell(python *)",
+      "PowerShell(alembic *)",
+      "PowerShell(pytest *)",
+      "PowerShell(ruff *)",
+      "PowerShell(uvicorn *)",
+      "WebSearch"
+    ]
+  }
+}

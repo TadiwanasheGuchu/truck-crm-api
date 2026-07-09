@@ -1,0 +1,75 @@
+# Truck CRM API — Development Roadmap
+
+A FastAPI + SQLAlchemy + PostgreSQL system for trucking companies: fleet, drivers, clients,
+dispatch, billing, and compliance. This roadmap breaks the remaining work into 10 phases,
+each with its own file in [`docs/phases/`](./phases/).
+
+## Current state (as of 2026-07-09)
+
+**Done:**
+- FastAPI skeleton with `/health` endpoint, app boots and creates tables via `create_all`
+- Models: `Company`, `User` (roles: admin/dispatcher/driver), `Truck`, `Driver`, `Client`, `Trip`, `TripSegment`
+- Routers for companies, trucks, drivers, clients, trips — **create + get-by-id only**
+- Postgres connection via `.env` (`DATABASE_URL`)
+
+**Not done:** everything else — no auth, no migrations, no list/update/delete, no git repo.
+
+## Phases
+
+| # | Phase | Focus | Depends on |
+|---|-------|-------|------------|
+| 1 | [Foundation & Tooling](./phases/PHASE-01-foundation.md) | Git, Alembic, config, tests, error handling | — |
+| 2 | [Auth & Multi-Tenancy](./phases/PHASE-02-auth-multitenancy.md) | JWT login, roles, company scoping | 1 |
+| 3 | [Complete Core CRUD](./phases/PHASE-03-core-crud.md) | List/update/delete, pagination, validation | 2 |
+| 4 | [Dispatch & Trip Lifecycle](./phases/PHASE-04-dispatch-trips.md) | Load details, status flow, conflict checks, dispatch board | 3 |
+| 5 | [Fleet Maintenance & Compliance](./phases/PHASE-05-fleet-compliance.md) | Maintenance, document expiry, DVIR, HOS basics | 3 |
+| 6 | [Billing & Financials](./phases/PHASE-06-financials.md) | Rates, invoices, expenses, fuel/IFTA, driver settlements | 4 |
+| 7 | [Documents & Notifications](./phases/PHASE-07-documents-notifications.md) | BOL/POD uploads, PDF invoices, email/SMS, background jobs | 6 |
+| 8 | [Tracking & Real-Time](./phases/PHASE-08-tracking-realtime.md) | GPS, WebSockets, mileage, ETA, ELD/telematics integration | 4 |
+| 9 | [Customer Portal & Driver App API](./phases/PHASE-09-portals.md) | Client self-service, driver mobile endpoints | 7, 8 |
+| 10 | [Analytics, Hardening & Deployment](./phases/PHASE-10-analytics-deployment.md) | KPIs, audit log, Docker, CI/CD, AI extras | all |
+
+Phases 4 and 5 can proceed in parallel after Phase 3. Phase 8 can start any time after Phase 4.
+
+## What "modern" means for this project
+
+Research on 2026-era TMS/trucking software (Toro TMS, TruckLogics, Motive, Samsara,
+Neurored, TMSCloud, Transflo, FleetRabbit and others) shows the features users now expect:
+
+- **Real-time visibility** — live GPS tracking, proactive exception alerts, predictive ETAs
+- **Digital documents** — e-signed BOL/POD captured from a phone, auto-attached to the load
+- **Automated back office** — invoices generated from completed trips, freight audit,
+  driver settlements calculated automatically, IFTA fuel-tax reports from mileage data
+- **Compliance built in** — ELD/HOS hours tracking, DVIR inspections, license/insurance
+  expiry alerts before they become violations
+- **Self-service portals** — customers create orders, track shipments, and download
+  invoices/POD themselves; drivers get a mobile app for trips, documents, and settlements
+- **API-first & integrations** — telematics (Samsara/Motive/Geotab), fuel cards,
+  accounting (QuickBooks), load boards
+- **AI assistance** — parsing rate confirmations into loads, load matching,
+  dispatch exception recommendations (stretch goals, Phase 10)
+
+## Design
+
+UI/UX direction lives in [`docs/design/`](./design/): [DESIGN-DIRECTION.md](./design/DESIGN-DIRECTION.md)
+(aesthetic north star, anti-generic rules, Dribbble/Awwwards inspiration anchors),
+[DESIGN-SYSTEM.md](./design/DESIGN-SYSTEM.md) (color/type/spacing tokens, Lucide icon map,
+components), and [SCREENS.md](./design/SCREENS.md) (screen-by-screen specs mapped to API phases).
+
+## Conventions
+
+- Every phase file uses checkboxes — tick them off as tasks complete.
+- Each phase ends with **acceptance criteria**: the phase is done when all of them pass.
+- New tables always ship with an Alembic migration (after Phase 1).
+- Every endpoint added after Phase 2 must be company-scoped and role-guarded.
+
+## Sources
+
+- [43 Essential Features of a Modern TMS (2026) — Neurored](https://www.neurored.com/blog/essential-tms-features/)
+- [TMS 2026: 9 trends — Logistics Management](https://www.logisticsmgmt.com/article/tms_2026_9_trends_that_define_the_next_phase_of_transportation_tech)
+- [Best TMS for Trucking Companies — Toro TMS](https://www.torotms.com/blog/best-tms-software-for-trucking-company)
+- [TruckLogics driver mobility & dispatch features](https://www.trucklogics.com/solutions/trucking-dispatch-software)
+- [Transflo Mobile+ driver app](https://www.transflo.com/products/mobile/)
+- [Geotab fleet compliance (ELD, HOS, DVIR)](https://www.geotab.com/fleet-management-solutions/compliance/)
+- [FleetRabbit IFTA & compliance features](https://fleetrabbit.com/blogs/post/fleet-compliance-management-software)
+- [TMSCloud load dispatch](https://tmscloud.com/load-dispatch/)
