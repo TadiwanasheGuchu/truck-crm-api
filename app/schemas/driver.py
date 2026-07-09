@@ -1,9 +1,10 @@
 # app/schemas/driver.py
 from datetime import datetime
+from decimal import Decimal
 
 from pydantic import BaseModel, ConfigDict, Field
 
-from app.models.driver import DriverStatus
+from app.models.driver import DriverStatus, PayType
 
 PHONE_PATTERN = r"^\+?[0-9 \-()]{5,20}$"
 
@@ -15,6 +16,8 @@ class DriverCreate(BaseModel):
     license_number: str = Field(min_length=2, max_length=50)
     phone: str | None = Field(default=None, pattern=PHONE_PATTERN)
     status: DriverStatus = DriverStatus.available
+    pay_type: PayType | None = None
+    pay_rate: Decimal | None = Field(default=None, gt=0, decimal_places=2)
 
 
 class DriverUpdate(BaseModel):
@@ -24,6 +27,8 @@ class DriverUpdate(BaseModel):
     license_number: str | None = Field(default=None, min_length=2, max_length=50)
     phone: str | None = Field(default=None, pattern=PHONE_PATTERN)
     status: DriverStatus | None = None
+    pay_type: PayType | None = None
+    pay_rate: Decimal | None = Field(default=None, gt=0, decimal_places=2)
 
 
 class DriverResponse(BaseModel):
@@ -35,5 +40,7 @@ class DriverResponse(BaseModel):
     license_number: str
     phone: str | None
     status: DriverStatus
+    pay_type: PayType | None
+    pay_rate: Decimal | None
     created_at: datetime
     updated_at: datetime

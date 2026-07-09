@@ -26,6 +26,7 @@ class TripCreate(BaseModel):
     rate_confirmation_number: str | None = Field(default=None, max_length=100)
     rate_amount: Decimal | None = Field(default=None, ge=0, decimal_places=2)
     rate_type: RateType = RateType.flat
+    fuel_surcharge: Decimal | None = Field(default=None, ge=0, decimal_places=2)
     currency: str = Field(default="USD", min_length=3, max_length=3)
 
 
@@ -42,6 +43,7 @@ class TripUpdate(BaseModel):
     rate_confirmation_number: str | None = Field(default=None, max_length=100)
     rate_amount: Decimal | None = Field(default=None, ge=0, decimal_places=2)
     rate_type: RateType | None = None
+    fuel_surcharge: Decimal | None = Field(default=None, ge=0, decimal_places=2)
     currency: str | None = Field(default=None, min_length=3, max_length=3)
 
 
@@ -62,7 +64,9 @@ class TripResponse(BaseModel):
     rate_confirmation_number: str | None
     rate_amount: Decimal | None
     rate_type: RateType
+    fuel_surcharge: Decimal | None
     currency: str
+    invoice_id: int | None
     created_at: datetime
     updated_at: datetime
 
@@ -83,6 +87,7 @@ class TripSegmentCreate(BaseModel):
     destination: str = Field(min_length=2, max_length=200)
     sequence_order: int = Field(ge=1)
     distance_km: float | None = Field(default=None, gt=0)
+    jurisdiction: str | None = Field(default=None, min_length=2, max_length=100)
     departure_time: datetime | None = None
     arrival_time: datetime | None = None
     pickup_window_start: datetime | None = None
@@ -105,6 +110,7 @@ class TripSegmentUpdate(BaseModel):
     destination: str | None = Field(default=None, min_length=2, max_length=200)
     sequence_order: int | None = Field(default=None, ge=1)
     distance_km: float | None = Field(default=None, gt=0)
+    jurisdiction: str | None = Field(default=None, min_length=2, max_length=100)
     departure_time: datetime | None = None
     arrival_time: datetime | None = None
     pickup_window_start: datetime | None = None
@@ -125,6 +131,7 @@ class TripSegmentResponse(BaseModel):
     destination: str
     sequence_order: int
     distance_km: float | None
+    jurisdiction: str | None
     departure_time: datetime | None
     arrival_time: datetime | None
     pickup_window_start: datetime | None

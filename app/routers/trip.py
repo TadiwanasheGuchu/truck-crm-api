@@ -32,7 +32,7 @@ from app.schemas.trip import (
     TripStatusUpdate,
     TripUpdate,
 )
-from app.services import dispatch
+from app.services import billing, dispatch
 from app.services.crud import apply_sort, commit_or_conflict, paginate
 
 router = APIRouter(prefix="/trips", tags=["Trips"])
@@ -138,9 +138,30 @@ def create_trip(
         company_id=current_user.company_id,
         reference_number=dispatch.next_reference_number(db, current_user.company_id),
     )
+    # client-wide default rate prices the trip when no rate was given
+    if trip.rate_amount is None:
+        default_rate = billing.resolve_client_rate(
+            db, current_user.company_id, trip.client_id
+        )
+        if default_rate:
+            trip.rate_amount = default_rate.rate_amount
+            trip.rate_type = default_rate.rate_type
     db.add(trip)
     db.flush()
     dispatch.log_event(db, trip.id, TripEventType.created, current_user.id)
+    overdue = billing.overdue_invoices(db, current_user.company_id, trip.client_id)
+    if overdue:
+        outstanding = sum(billing.invoice_balance(inv) for inv in overdue)
+        dispatch.log_event(
+            db,
+            trip.id,
+            TripEventType.note,
+            current_user.id,
+            note=(
+                f"Credit warning: client has {len(overdue)} overdue invoice(s), "
+                f"{outstanding} outstanding"
+            ),
+        )
     commit_or_conflict(db, REFERENCE_CONFLICT_MSG)
     db.refresh(trip)
     return trip
@@ -333,6 +354,15 @@ def create_segment(
     segment = TripSegment(**data)
     db.add(segment)
     db.flush()
+    # a lane rate for this origin/destination prices a still-unpriced trip
+    if trip.rate_amount is None:
+        lane_rate = billing.resolve_client_rate(
+            db, current_user.company_id, trip.client_id, segment.origin,
+            segment.destination,
+        )
+        if lane_rate:
+            trip.rate_amount = lane_rate.rate_amount
+            trip.rate_type = lane_rate.rate_type
     if truck_id is not None and driver_id is not None:
         dispatch.assign_segment(
             db, segment, truck_id, driver_id, current_user.id, current_user.company_id

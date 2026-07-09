@@ -80,7 +80,10 @@ class Trip(TimestampMixin, SoftDeleteMixin, Base):
 
     rate_amount = Column(Numeric(12, 2), nullable=True)
     rate_type = Column(Enum(RateType), nullable=False, default=RateType.flat)
+    fuel_surcharge = Column(Numeric(12, 2), nullable=True)
     currency = Column(String(3), nullable=False, default="USD")
+    # set when the trip lands on an invoice; a trip can only be invoiced once
+    invoice_id = Column(Integer, ForeignKey("invoices.id"), nullable=True, index=True)
 
     client = relationship("Client")
     segments = relationship(
@@ -111,6 +114,9 @@ class TripSegment(TimestampMixin, Base):
     origin = Column(String, nullable=False)
     destination = Column(String, nullable=False)
     distance_km = Column(Float, nullable=True)
+    # state/province/country the leg runs in; feeds the fuel-tax report until
+    # per-jurisdiction GPS mileage arrives in Phase 8
+    jurisdiction = Column(String, nullable=True)
     departure_time = Column(DateTime(timezone=True), nullable=True)
     arrival_time = Column(DateTime(timezone=True), nullable=True)
     pickup_window_start = Column(DateTime(timezone=True), nullable=True)

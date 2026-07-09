@@ -1,5 +1,6 @@
 # app/schemas/client.py
 from datetime import datetime
+from decimal import Decimal
 
 from pydantic import BaseModel, ConfigDict, EmailStr, Field
 
@@ -14,6 +15,8 @@ class ClientCreate(BaseModel):
     phone: str | None = Field(default=None, pattern=PHONE_PATTERN)
     email: EmailStr | None = None
     address: str | None = Field(default=None, max_length=200)
+    payment_terms_days: int = Field(default=30, ge=0, le=365)
+    credit_limit: Decimal | None = Field(default=None, ge=0, decimal_places=2)
 
 
 class ClientUpdate(BaseModel):
@@ -24,6 +27,8 @@ class ClientUpdate(BaseModel):
     phone: str | None = Field(default=None, pattern=PHONE_PATTERN)
     email: EmailStr | None = None
     address: str | None = Field(default=None, max_length=200)
+    payment_terms_days: int | None = Field(default=None, ge=0, le=365)
+    credit_limit: Decimal | None = Field(default=None, ge=0, decimal_places=2)
 
 
 class ClientResponse(BaseModel):
@@ -36,5 +41,7 @@ class ClientResponse(BaseModel):
     phone: str | None
     email: str | None
     address: str | None
+    payment_terms_days: int
+    credit_limit: Decimal | None
     created_at: datetime
     updated_at: datetime
