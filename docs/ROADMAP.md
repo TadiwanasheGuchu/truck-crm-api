@@ -4,15 +4,19 @@ A FastAPI + SQLAlchemy + PostgreSQL system for trucking companies: fleet, driver
 dispatch, billing, and compliance. This roadmap breaks the remaining work into 10 phases,
 each with its own file in [`docs/phases/`](./phases/).
 
-## Current state (as of 2026-07-09)
+## Current state (as of 2026-07-09, end of day)
 
-**Done:**
-- FastAPI skeleton with `/health` endpoint, app boots and creates tables via `create_all`
-- Models: `Company`, `User` (roles: admin/dispatcher/driver), `Truck`, `Driver`, `Client`, `Trip`, `TripSegment`
-- Routers for companies, trucks, drivers, clients, trips — **create + get-by-id only**
-- Postgres connection via `.env` (`DATABASE_URL`)
+**Phases 1–3 are complete** (see status headers in each phase file):
+- Git repo with per-phase commits; Alembic migrations (3 revisions); pydantic-settings config
+- JWT auth (register/login/refresh), bcrypt hashing, admin/dispatcher/driver roles,
+  full company-scoped multi-tenancy
+- Full CRUD on trucks/drivers/clients/trips/segments: pagination, filtering, search,
+  sorting, partial updates, guarded soft deletes, per-company unique constraints
+- 28 passing tests (auth, tenancy isolation, CRUD); ruff clean; verified end-to-end
+  against local PostgreSQL 17
 
-**Not done:** everything else — no auth, no migrations, no list/update/delete, no git repo.
+**Next up:** Phase 4 (dispatch & trip lifecycle) and/or Phase 5 (fleet compliance) —
+they can run in parallel.
 
 ## Phases
 

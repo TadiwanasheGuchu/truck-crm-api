@@ -1,23 +1,40 @@
 # app/schemas/truck.py
-from datetime import date
+from datetime import date, datetime
 
-from pydantic import BaseModel
+from pydantic import BaseModel, ConfigDict, Field
 
 from app.models.truck import TruckStatus
 
 
 class TruckCreate(BaseModel):
-    plate_number: str
-    vin: str | None = None
-    model: str | None = None
-    manufacturer: str | None = None
-    year: int | None = None
+    model_config = ConfigDict(extra="forbid")
+
+    plate_number: str = Field(min_length=2, max_length=20)
+    vin: str | None = Field(default=None, max_length=32)
+    model: str | None = Field(default=None, max_length=100)
+    manufacturer: str | None = Field(default=None, max_length=100)
+    year: int | None = Field(default=None, ge=1950, le=2100)
     status: TruckStatus = TruckStatus.active
-    mileage: float | None = None
+    mileage: float | None = Field(default=None, ge=0)
+    last_service_date: date | None = None
+
+
+class TruckUpdate(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    plate_number: str | None = Field(default=None, min_length=2, max_length=20)
+    vin: str | None = Field(default=None, max_length=32)
+    model: str | None = Field(default=None, max_length=100)
+    manufacturer: str | None = Field(default=None, max_length=100)
+    year: int | None = Field(default=None, ge=1950, le=2100)
+    status: TruckStatus | None = None
+    mileage: float | None = Field(default=None, ge=0)
     last_service_date: date | None = None
 
 
 class TruckResponse(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
     id: int
     company_id: int
     plate_number: str
@@ -28,5 +45,5 @@ class TruckResponse(BaseModel):
     status: TruckStatus
     mileage: float | None
     last_service_date: date | None
-
-    model_config = {"from_attributes": True}
+    created_at: datetime
+    updated_at: datetime
