@@ -4,19 +4,35 @@ A FastAPI + SQLAlchemy + PostgreSQL system for trucking companies: fleet, driver
 dispatch, billing, and compliance. This roadmap breaks the remaining work into 10 phases,
 each with its own file in [`docs/phases/`](./phases/).
 
-## Current state (as of 2026-07-09, end of day)
+## Current state (as of 2026-07-09, late evening)
 
-**Phases 1–3 are complete** (see status headers in each phase file):
-- Git repo with per-phase commits; Alembic migrations (3 revisions); pydantic-settings config
+**Phases 1–6 are complete** (see status headers in each phase file):
+- Git repo with per-phase commits; Alembic migrations (6 revisions, up/down verified);
+  pydantic-settings config
 - JWT auth (register/login/refresh), bcrypt hashing, admin/dispatcher/driver roles,
   full company-scoped multi-tenancy
 - Full CRUD on trucks/drivers/clients/trips/segments: pagination, filtering, search,
   sorting, partial updates, guarded soft deletes, per-company unique constraints
-- 28 passing tests (auth, tenancy isolation, CRUD); ruff clean; verified end-to-end
-  against local PostgreSQL 17
+- **Dispatch (Phase 4):** trip reference numbers, cargo/rate load data, enforced
+  status lifecycles with auto-derivation, double-booking prevention, append-only
+  TripEvent timeline, dispatch board, availability search, schedules, trip cloning
+- **Fleet compliance (Phase 5):** maintenance records/schedules with due-by-date/
+  odometer, compliance documents with expiry blocking (admin override), DVIR
+  inspections that flag trucks and open maintenance items, manual HOS duty logs with
+  per-company thresholds, incident log; odometer in km, monotonic, advanced by trips
+- **Financials (Phase 6):** accessorial charges, client default/lane rates that
+  auto-price trips, invoices from completed trips (INV numbering, partial payments,
+  aging, void), expenses & fuel purchases (litres, per-jurisdiction), quarterly
+  fuel-tax report, driver settlements for all four pay types (idempotent generation),
+  trip profitability
+- 68 passing tests; ruff clean; every phase smoke-tested live against PostgreSQL 17
 
-**Next up:** Phase 4 (dispatch & trip lifecycle) and/or Phase 5 (fleet compliance) —
-they can run in parallel.
+**Business rules locked in (2026-07-09):** metric units everywhere (km/litres, generic
+per-jurisdiction fuel-tax report — no US IFTA formatting), status flows exactly as the
+Phase 4 spec, all four driver pay types (per_km, percentage_of_revenue, hourly, fixed).
+
+**Next up:** Phase 7 (documents & notifications) and/or Phase 8 (tracking & real-time) —
+Phase 8 only needs Phase 4, so they can run in parallel.
 
 ## Phases
 
