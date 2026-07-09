@@ -1,4 +1,5 @@
 # tests/test_smoke.py
+from tests.conftest import register_company
 
 
 def test_health(client):
@@ -7,20 +8,16 @@ def test_health(client):
     assert r.json() == {"status": "ok"}
 
 
-def test_create_and_get_company(client):
-    r = client.post("/api/v1/companies/", json={"name": "Acme Trucking"})
+def test_register_and_company_me(client):
+    headers, _ = register_company(client, company_name="Acme Trucking")
+    r = client.get("/api/v1/companies/me", headers=headers)
     assert r.status_code == 200
-    company = r.json()
-    assert company["name"] == "Acme Trucking"
-
-    r2 = client.get(f"/api/v1/companies/{company['id']}")
-    assert r2.status_code == 200
-    assert r2.json()["name"] == "Acme Trucking"
+    assert r.json()["name"] == "Acme Trucking"
 
 
-def test_company_not_found_error_shape(client):
-    r = client.get("/api/v1/companies/9999")
+def test_error_shape(client, admin_headers):
+    r = client.get("/api/v1/trucks/9999", headers=admin_headers)
     assert r.status_code == 404
     body = r.json()
-    assert body["detail"] == "Company not found"
+    assert body["detail"] == "Truck not found"
     assert body["code"] == 404

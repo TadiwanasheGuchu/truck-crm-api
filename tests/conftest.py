@@ -36,3 +36,21 @@ def client(db_session):
     with TestClient(app) as c:
         yield c
     app.dependency_overrides.clear()
+
+
+def register_company(client, company_name="Acme Trucking", username="admin1",
+                     password="password123"):
+    """Register a company and return (headers, tokens) for its admin user."""
+    r = client.post(
+        "/api/v1/auth/register",
+        json={"company_name": company_name, "username": username, "password": password},
+    )
+    assert r.status_code == 201, r.text
+    tokens = r.json()
+    return {"Authorization": f"Bearer {tokens['access_token']}"}, tokens
+
+
+@pytest.fixture()
+def admin_headers(client):
+    headers, _ = register_company(client)
+    return headers

@@ -1,0 +1,32 @@
+# app/schemas/user.py
+from pydantic import BaseModel, ConfigDict, Field
+
+from app.models.user import UserRole
+
+
+class UserCreate(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    username: str = Field(min_length=3, max_length=50)
+    password: str = Field(min_length=8, max_length=128)
+    role: UserRole
+    driver_id: int | None = None
+
+
+class UserUpdate(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    role: UserRole | None = None
+    driver_id: int | None = None
+    is_active: bool | None = None
+
+
+class UserResponse(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: int
+    company_id: int
+    username: str
+    role: UserRole
+    driver_id: int | None
+    is_active: bool

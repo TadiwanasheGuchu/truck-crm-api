@@ -8,11 +8,13 @@ from fastapi.responses import JSONResponse
 from starlette.exceptions import HTTPException as StarletteHTTPException
 
 from app.core.config import settings
+from app.routers import auth as auth_router
 from app.routers import client as client_router
 from app.routers import company as company_router
 from app.routers import driver as driver_router
 from app.routers import trip as trip_router
 from app.routers import truck as truck_router
+from app.routers import user as user_router
 
 logging.basicConfig(
     level=logging.INFO,
@@ -32,6 +34,8 @@ app.add_middleware(
 
 API_V1 = "/api/v1"
 
+app.include_router(auth_router.router, prefix=API_V1)
+app.include_router(user_router.router, prefix=API_V1)
 app.include_router(company_router.router, prefix=API_V1)
 app.include_router(truck_router.router, prefix=API_V1)
 app.include_router(driver_router.router, prefix=API_V1)

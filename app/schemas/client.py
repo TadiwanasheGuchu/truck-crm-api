@@ -4,7 +4,6 @@ from pydantic import BaseModel
 
 
 class ClientCreate(BaseModel):
-    company_id: int
     company_name: str
     contact_person: str | None = None
     phone: str | None = None

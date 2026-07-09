@@ -7,7 +7,6 @@ from app.models.trip import SegmentStatus, TripStatus
 
 
 class TripCreate(BaseModel):
-    company_id: int
     client_id: int
 
 

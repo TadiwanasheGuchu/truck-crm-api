@@ -1,7 +1,7 @@
 # app/models/user.py
 import enum
 
-from sqlalchemy import Column, Enum, ForeignKey, Integer, String
+from sqlalchemy import Boolean, Column, Enum, ForeignKey, Integer, String
 
 from app.core.database import Base
 
@@ -20,4 +20,5 @@ class User(Base):
     username = Column(String, nullable=False, unique=True)
     password_hash = Column(String, nullable=False)
     role = Column(Enum(UserRole), nullable=False)
-    driver_id = Column(Integer, nullable=True)
+    driver_id = Column(Integer, ForeignKey("drivers.id"), nullable=True)
+    is_active = Column(Boolean, nullable=False, default=True, server_default="true")

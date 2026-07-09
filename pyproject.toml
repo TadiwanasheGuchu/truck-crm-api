@@ -7,7 +7,13 @@ exclude = ["venv", "alembic/versions"]
 select = ["E", "F", "I", "W", "UP", "B"]
 
 [tool.ruff.lint.flake8-bugbear]
-extend-immutable-calls = ["fastapi.Depends", "fastapi.Query", "fastapi.Path", "fastapi.Body"]
+extend-immutable-calls = [
+    "fastapi.Depends",
+    "fastapi.Query",
+    "fastapi.Path",
+    "fastapi.Body",
+    "app.core.deps.require_roles",
+]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

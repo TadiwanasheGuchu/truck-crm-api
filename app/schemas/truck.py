@@ -7,7 +7,6 @@ from app.models.truck import TruckStatus
 
 
 class TruckCreate(BaseModel):
-    company_id: int
     plate_number: str
     vin: str | None = None
     model: str | None = None

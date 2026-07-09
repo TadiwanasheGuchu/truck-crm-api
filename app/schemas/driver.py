@@ -6,7 +6,6 @@ from app.models.driver import DriverStatus
 
 
 class DriverCreate(BaseModel):
-    company_id: int
     full_name: str
     license_number: str
     phone: str | None = None
