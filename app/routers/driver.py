@@ -8,14 +8,17 @@ from sqlalchemy.sql import func
 
 from app.core.database import get_db
 from app.core.deps import get_current_user, require_roles
+from app.models.company import Company
 from app.models.driver import Driver, DriverStatus
 from app.models.trip import Trip, TripSegment, TripStatus
 from app.models.user import User, UserRole
 from app.schemas.common import Page
 from app.schemas.dispatch import ScheduleItem
 from app.schemas.driver import DriverCreate, DriverResponse, DriverUpdate
+from app.schemas.duty import DriverHoursSummary
 from app.services.crud import apply_sort, commit_or_conflict, paginate
 from app.services.dispatch import upcoming_segments
+from app.services.fleet import duty_hours_summary, hos_warnings
 
 router = APIRouter(prefix="/drivers", tags=["Drivers"])
 
@@ -100,6 +103,29 @@ def driver_schedule(
         )
     segments = upcoming_segments(db, current_user.company_id, driver_id=driver.id)
     return [ScheduleItem.from_segment(s) for s in segments]
+
+
+@router.get("/{driver_id}/hours", response_model=DriverHoursSummary)
+def driver_hours(
+    driver_id: int,
+    period: Literal["day", "week", "month"] = "week",
+    current_user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    driver = _get_or_404(driver_id, db, current_user)
+    if current_user.role == UserRole.driver and current_user.driver_id != driver.id:
+        raise HTTPException(
+            status_code=403, detail="Drivers can only view their own hours"
+        )
+    company = db.query(Company).filter(Company.id == current_user.company_id).first()
+    return DriverHoursSummary(
+        driver_id=driver.id,
+        period=period,
+        hours=duty_hours_summary(db, current_user.company_id, driver.id, period),
+        daily_driving_limit_hours=company.hos_daily_driving_limit_hours,
+        weekly_driving_limit_hours=company.hos_weekly_driving_limit_hours,
+        warnings=hos_warnings(db, company, driver.id),
+    )
 
 
 @router.patch("/{driver_id}", response_model=DriverResponse)

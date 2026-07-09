@@ -6,6 +6,7 @@ from fastapi import HTTPException
 from sqlalchemy import func, or_
 from sqlalchemy.orm import Session
 
+from app.models.company import Company
 from app.models.driver import Driver, DriverStatus
 from app.models.trip import (
     SegmentStatus,
@@ -16,6 +17,7 @@ from app.models.trip import (
     TripStatus,
 )
 from app.models.truck import Truck, TruckStatus
+from app.services import fleet
 
 TRIP_TRANSITIONS: dict[TripStatus, set[TripStatus]] = {
     TripStatus.planned: {TripStatus.in_progress, TripStatus.cancelled},
@@ -156,7 +158,13 @@ def find_booking_conflict(
     return None
 
 
-def check_assignment_eligibility(db: Session, company_id: int, truck_id: int, driver_id: int):
+def check_assignment_eligibility(
+    db: Session,
+    company_id: int,
+    truck_id: int,
+    driver_id: int,
+    override_compliance: bool = False,
+):
     """Validate truck/driver exist in the company and are fit for assignment."""
     truck = (
         db.query(Truck)
@@ -182,6 +190,16 @@ def check_assignment_eligibility(db: Session, company_id: int, truck_id: int, dr
         raise HTTPException(status_code=404, detail="Driver not found")
     if driver.status == DriverStatus.inactive:
         raise HTTPException(status_code=409, detail=f"Driver {driver.full_name} is inactive")
+
+    if not override_compliance:
+        expired = fleet.expired_critical_documents(db, company_id, truck_id=truck.id)
+        expired += fleet.expired_critical_documents(db, company_id, driver_id=driver.id)
+        if expired:
+            details = ", ".join(f"{t.value} expired {d.isoformat()}" for t, d in expired)
+            raise HTTPException(
+                status_code=409,
+                detail=f"Assignment blocked by expired compliance documents: {details}",
+            )
     return truck, driver
 
 
@@ -205,9 +223,12 @@ def assign_segment(
     driver_id: int,
     user_id: int,
     company_id: int,
+    override_compliance: bool = False,
 ) -> None:
     """Attach truck+driver to a segment, mark it assigned, flip the driver on_trip."""
-    _, driver = check_assignment_eligibility(db, company_id, truck_id, driver_id)
+    _, driver = check_assignment_eligibility(
+        db, company_id, truck_id, driver_id, override_compliance=override_compliance
+    )
     raise_on_booking_conflict(db, company_id, truck_id, driver_id, segment)
     segment.truck_id = truck_id
     segment.driver_id = driver_id
@@ -221,6 +242,34 @@ def assign_segment(
         segment_id=segment.id,
         new_value=f"truck_id={truck_id} driver_id={driver_id}",
     )
+    if override_compliance:
+        log_event(
+            db,
+            segment.trip_id,
+            TripEventType.override,
+            user_id,
+            segment_id=segment.id,
+            note="compliance checks overridden by admin",
+        )
+    company = db.query(Company).filter(Company.id == company_id).first()
+    for warning in fleet.hos_warnings(db, company, driver_id):
+        log_event(
+            db,
+            segment.trip_id,
+            TripEventType.note,
+            user_id,
+            segment_id=segment.id,
+            note=f"HOS warning: {warning}",
+        )
+
+
+def advance_truck_odometer(db: Session, segment: TripSegment) -> None:
+    """Roll the truck's odometer forward by the completed segment's distance."""
+    if segment.truck_id is None or not segment.distance_km:
+        return
+    truck = db.query(Truck).filter(Truck.id == segment.truck_id).first()
+    if truck:
+        truck.current_odometer_km = (truck.current_odometer_km or 0) + segment.distance_km
 
 
 def release_driver_if_idle(db: Session, driver_id: int | None, exclude_segment_id: int) -> None:

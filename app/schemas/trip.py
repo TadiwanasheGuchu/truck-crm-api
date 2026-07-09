@@ -148,6 +148,8 @@ class SegmentAssignRequest(BaseModel):
 
     truck_id: int
     driver_id: int
+    # admins only: assign despite expired critical compliance documents
+    override_compliance: bool = False
 
 
 class CheckCallCreate(BaseModel):

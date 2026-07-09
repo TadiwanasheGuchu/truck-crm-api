@@ -15,7 +15,7 @@ class TruckCreate(BaseModel):
     manufacturer: str | None = Field(default=None, max_length=100)
     year: int | None = Field(default=None, ge=1950, le=2100)
     status: TruckStatus = TruckStatus.active
-    mileage: float | None = Field(default=None, ge=0)
+    current_odometer_km: float | None = Field(default=None, ge=0)
     last_service_date: date | None = None
 
 
@@ -28,7 +28,7 @@ class TruckUpdate(BaseModel):
     manufacturer: str | None = Field(default=None, max_length=100)
     year: int | None = Field(default=None, ge=1950, le=2100)
     status: TruckStatus | None = None
-    mileage: float | None = Field(default=None, ge=0)
+    current_odometer_km: float | None = Field(default=None, ge=0)
     last_service_date: date | None = None
 
 
@@ -43,7 +43,7 @@ class TruckResponse(BaseModel):
     manufacturer: str | None
     year: int | None
     status: TruckStatus
-    mileage: float | None
+    current_odometer_km: float | None
     last_service_date: date | None
     created_at: datetime
     updated_at: datetime

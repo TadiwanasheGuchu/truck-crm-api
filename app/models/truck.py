@@ -33,7 +33,8 @@ class Truck(TimestampMixin, SoftDeleteMixin, Base):
     manufacturer = Column(String, nullable=True)
     year = Column(Integer, nullable=True)
     status = Column(Enum(TruckStatus), nullable=False, default=TruckStatus.active, index=True)
-    mileage = Column(Float, nullable=True)
+    # cumulative odometer reading; only ever increases (trip completion, maintenance)
+    current_odometer_km = Column(Float, nullable=True)
     last_service_date = Column(Date, nullable=True)
 
     __table_args__ = (

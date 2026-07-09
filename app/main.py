@@ -2,6 +2,7 @@
 import logging
 
 from fastapi import FastAPI, Request
+from fastapi.encoders import jsonable_encoder
 from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
@@ -11,8 +12,13 @@ from app.core.config import settings
 from app.routers import auth as auth_router
 from app.routers import client as client_router
 from app.routers import company as company_router
+from app.routers import compliance as compliance_router
 from app.routers import dispatch as dispatch_router
 from app.routers import driver as driver_router
+from app.routers import duty as duty_router
+from app.routers import incident as incident_router
+from app.routers import inspection as inspection_router
+from app.routers import maintenance as maintenance_router
 from app.routers import trip as trip_router
 from app.routers import truck as truck_router
 from app.routers import user as user_router
@@ -43,6 +49,11 @@ app.include_router(driver_router.router, prefix=API_V1)
 app.include_router(client_router.router, prefix=API_V1)
 app.include_router(trip_router.router, prefix=API_V1)
 app.include_router(dispatch_router.router, prefix=API_V1)
+app.include_router(maintenance_router.router, prefix=API_V1)
+app.include_router(compliance_router.router, prefix=API_V1)
+app.include_router(inspection_router.router, prefix=API_V1)
+app.include_router(duty_router.router, prefix=API_V1)
+app.include_router(incident_router.router, prefix=API_V1)
 
 
 @app.exception_handler(StarletteHTTPException)
@@ -55,9 +66,11 @@ async def http_exception_handler(request: Request, exc: StarletteHTTPException):
 
 @app.exception_handler(RequestValidationError)
 async def validation_exception_handler(request: Request, exc: RequestValidationError):
+    # ctx may hold the raw ValueError from a model_validator; make it serializable
+    errors = jsonable_encoder(exc.errors(), custom_encoder={ValueError: str})
     return JSONResponse(
         status_code=422,
-        content={"detail": exc.errors(), "code": 422},
+        content={"detail": errors, "code": 422},
     )
 
 

@@ -8,11 +8,13 @@ from sqlalchemy.sql import func
 
 from app.core.database import get_db
 from app.core.deps import get_current_user, require_roles
+from app.models.inspection import InspectionReport
 from app.models.trip import Trip, TripSegment, TripStatus
 from app.models.truck import Truck, TruckStatus
 from app.models.user import User
 from app.schemas.common import Page
 from app.schemas.dispatch import ScheduleItem
+from app.schemas.inspection import InspectionReportResponse
 from app.schemas.truck import TruckCreate, TruckResponse, TruckUpdate
 from app.services.crud import apply_sort, commit_or_conflict, paginate
 from app.services.dispatch import upcoming_segments
@@ -24,7 +26,7 @@ SORT_MAP = {
     "updated_at": Truck.updated_at,
     "plate_number": Truck.plate_number,
     "year": Truck.year,
-    "mileage": Truck.mileage,
+    "current_odometer_km": Truck.current_odometer_km,
 }
 
 DUPLICATE_MSG = "A truck with this plate number already exists in your company"
@@ -104,6 +106,24 @@ def truck_schedule(
     return [ScheduleItem.from_segment(s) for s in segments]
 
 
+@router.get("/{truck_id}/inspections", response_model=Page[InspectionReportResponse])
+def truck_inspections(
+    truck_id: int,
+    limit: int = Query(20, ge=1, le=100),
+    offset: int = Query(0, ge=0),
+    current_user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    truck = _get_or_404(truck_id, db, current_user)
+    query = (
+        db.query(InspectionReport)
+        .filter(InspectionReport.truck_id == truck.id)
+        .order_by(InspectionReport.signed_at.desc())
+    )
+    items, total = paginate(query, limit, offset)
+    return Page(items=items, total=total, limit=limit, offset=offset)
+
+
 @router.patch("/{truck_id}", response_model=TruckResponse)
 def update_truck(
     truck_id: int,
@@ -112,7 +132,18 @@ def update_truck(
     db: Session = Depends(get_db),
 ):
     truck = _get_or_404(truck_id, db, current_user)
-    for field, value in payload.model_dump(exclude_unset=True).items():
+    data = payload.model_dump(exclude_unset=True)
+    new_odometer = data.get("current_odometer_km")
+    if (
+        new_odometer is not None
+        and truck.current_odometer_km is not None
+        and new_odometer < truck.current_odometer_km
+    ):
+        raise HTTPException(
+            status_code=409,
+            detail=f"Odometer cannot go backwards (current: {truck.current_odometer_km} km)",
+        )
+    for field, value in data.items():
         setattr(truck, field, value)
     commit_or_conflict(db, DUPLICATE_MSG)
     db.refresh(truck)

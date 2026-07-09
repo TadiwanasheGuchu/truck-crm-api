@@ -407,6 +407,7 @@ def change_segment_status(
         segment.status = payload.status
         if payload.status == SegmentStatus.completed:
             dispatch.release_driver_if_idle(db, segment.driver_id, segment.id)
+            dispatch.advance_truck_odometer(db, segment)
         dispatch.log_event(
             db,
             segment.trip_id,
@@ -436,9 +437,13 @@ def assign_segment(
             status_code=409,
             detail=f"Only pending segments can be assigned (current: {segment.status.value})",
         )
+    if payload.override_compliance and current_user.role != UserRole.admin:
+        raise HTTPException(
+            status_code=403, detail="Only admins can override compliance checks"
+        )
     dispatch.assign_segment(
         db, segment, payload.truck_id, payload.driver_id, current_user.id,
-        current_user.company_id,
+        current_user.company_id, override_compliance=payload.override_compliance,
     )
     db.commit()
     db.refresh(segment)

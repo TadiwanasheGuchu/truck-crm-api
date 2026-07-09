@@ -71,11 +71,13 @@ def test_invalid_sort_field_rejected(client, admin_headers):
 def test_patch_truck_partial_update(client, admin_headers):
     truck = _make_truck(client, admin_headers, plate="OLD111", year=2015)
     r = client.patch(
-        f"/api/v1/trucks/{truck['id']}", json={"mileage": 120000.5}, headers=admin_headers
+        f"/api/v1/trucks/{truck['id']}",
+        json={"current_odometer_km": 120000.5},
+        headers=admin_headers,
     )
     assert r.status_code == 200
     body = r.json()
-    assert body["mileage"] == 120000.5
+    assert body["current_odometer_km"] == 120000.5
     assert body["plate_number"] == "OLD111"  # untouched
     assert body["year"] == 2015
 
