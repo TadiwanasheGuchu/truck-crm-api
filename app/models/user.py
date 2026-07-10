@@ -22,3 +22,4 @@ class User(Base):
     role = Column(Enum(UserRole), nullable=False)
     driver_id = Column(Integer, ForeignKey("drivers.id"), nullable=True)
     is_active = Column(Boolean, nullable=False, default=True, server_default="true")
+    email = Column(String, nullable=True)

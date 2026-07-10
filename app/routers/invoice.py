@@ -15,6 +15,9 @@ from app.models.billing import (
     Payment,
 )
 from app.models.client import Client
+from app.models.company import Company
+from app.models.file import TripDocument, TripDocumentType
+from app.models.notification import NotificationEvent
 from app.models.trip import Trip, TripStatus
 from app.models.user import User
 from app.schemas.billing import (
@@ -25,7 +28,7 @@ from app.schemas.billing import (
     PaymentCreate,
 )
 from app.schemas.common import Page
-from app.services import billing
+from app.services import billing, notify, pdf
 from app.services.crud import commit_or_conflict, paginate
 
 router = APIRouter(prefix="/invoices", tags=["Invoices"])
@@ -97,6 +100,25 @@ def create_invoice_from_trips(
             status_code=409,
             detail=f"Trips already invoiced: {', '.join(already)}",
         )
+
+    company = db.query(Company).filter(Company.id == current_user.company_id).first()
+    if company.require_pod_for_invoicing:
+        trips_with_pod = {
+            row[0]
+            for row in db.query(TripDocument.trip_id)
+            .filter(
+                TripDocument.trip_id.in_([t.id for t in trips]),
+                TripDocument.type == TripDocumentType.pod,
+            )
+            .distinct()
+            .all()
+        }
+        missing = [t.reference_number for t in trips if t.id not in trips_with_pod]
+        if missing:
+            raise HTTPException(
+                status_code=409,
+                detail=f"POD required before invoicing: {', '.join(missing)}",
+            )
 
     invoice = Invoice(
         company_id=current_user.company_id,
@@ -268,6 +290,31 @@ def send_invoice(
     invoice.issued_at = datetime.now(UTC)
     invoice.due_at = invoice.issued_at + timedelta(days=client.payment_terms_days)
     invoice.status = InvoiceStatus.sent
+
+    company = db.query(Company).filter(Company.id == current_user.company_id).first()
+    title = f"Invoice {invoice.invoice_number} from {company.name}"
+    body = (
+        f"Invoice {invoice.invoice_number} for {invoice.total} {invoice.currency} "
+        f"is due on {invoice.due_at.date().isoformat()}."
+    )
+    if client.email:
+        payload_pdf = pdf.invoice_pdf(invoice, company, client)
+        notify.send_email(
+            client.email,
+            title,
+            body,
+            attachments=[(f"{invoice.invoice_number}.pdf", payload_pdf, "application/pdf")],
+        )
+    notify.notify_users(
+        db,
+        current_user.company_id,
+        notify.admins(db, current_user.company_id),
+        NotificationEvent.invoice_sent,
+        title=title,
+        body=body,
+        entity_type="invoice",
+        entity_id=invoice.id,
+    )
     db.commit()
     db.refresh(invoice)
     return invoice

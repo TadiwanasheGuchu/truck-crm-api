@@ -22,6 +22,7 @@ class ExpenseCreate(BaseModel):
     trip_id: int | None = None
     incurred_at: datetime
     paid_by_driver: bool = False
+    receipt_file_id: int | None = None
 
 
 class ExpenseUpdate(BaseModel):
@@ -35,6 +36,7 @@ class ExpenseUpdate(BaseModel):
     trip_id: int | None = None
     incurred_at: datetime | None = None
     paid_by_driver: bool | None = None
+    receipt_file_id: int | None = None
 
 
 class ExpenseResponse(BaseModel):
@@ -51,6 +53,7 @@ class ExpenseResponse(BaseModel):
     incurred_at: datetime
     paid_by_driver: bool
     settlement_id: int | None
+    receipt_file_id: int | None
     created_at: datetime
     updated_at: datetime
 

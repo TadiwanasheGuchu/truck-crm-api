@@ -16,6 +16,7 @@ class ComplianceDocumentCreate(BaseModel):
     detail: str | None = Field(default=None, max_length=200)
     issued_at: date | None = None
     expires_at: date
+    file_id: int | None = None
 
     @model_validator(mode="after")
     def exactly_one_owner(self):
@@ -31,6 +32,7 @@ class ComplianceDocumentUpdate(BaseModel):
     detail: str | None = Field(default=None, max_length=200)
     issued_at: date | None = None
     expires_at: date | None = None
+    file_id: int | None = None
 
 
 class ComplianceDocumentResponse(BaseModel):
@@ -45,6 +47,7 @@ class ComplianceDocumentResponse(BaseModel):
     detail: str | None
     issued_at: date | None
     expires_at: date
+    file_id: int | None
     created_at: datetime
     updated_at: datetime
 

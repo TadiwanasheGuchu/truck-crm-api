@@ -1,5 +1,6 @@
 # app/main.py
 import logging
+from contextlib import asynccontextmanager
 
 from fastapi import FastAPI, Request
 from fastapi.encoders import jsonable_encoder
@@ -15,18 +16,23 @@ from app.routers import client as client_router
 from app.routers import company as company_router
 from app.routers import compliance as compliance_router
 from app.routers import dispatch as dispatch_router
+from app.routers import document as document_router
 from app.routers import driver as driver_router
 from app.routers import duty as duty_router
 from app.routers import expense as expense_router
+from app.routers import file as file_router
 from app.routers import incident as incident_router
 from app.routers import inspection as inspection_router
 from app.routers import invoice as invoice_router
 from app.routers import maintenance as maintenance_router
+from app.routers import notification as notification_router
+from app.routers import pdf as pdf_router
 from app.routers import report as report_router
 from app.routers import settlement as settlement_router
 from app.routers import trip as trip_router
 from app.routers import truck as truck_router
 from app.routers import user as user_router
+from app.services.jobs import start_scheduler
 
 logging.basicConfig(
     level=logging.INFO,
@@ -34,7 +40,16 @@ logging.basicConfig(
 )
 logger = logging.getLogger("truck_crm")
 
-app = FastAPI(title="Truck CRM API", version="0.1.0")
+
+@asynccontextmanager
+async def lifespan(app: FastAPI):
+    scheduler = start_scheduler()
+    yield
+    if scheduler is not None:
+        scheduler.shutdown(wait=False)
+
+
+app = FastAPI(title="Truck CRM API", version="0.1.0", lifespan=lifespan)
 
 app.add_middleware(
     CORSMiddleware,
@@ -64,6 +79,10 @@ app.include_router(invoice_router.router, prefix=API_V1)
 app.include_router(expense_router.router, prefix=API_V1)
 app.include_router(settlement_router.router, prefix=API_V1)
 app.include_router(report_router.router, prefix=API_V1)
+app.include_router(file_router.router, prefix=API_V1)
+app.include_router(document_router.router, prefix=API_V1)
+app.include_router(notification_router.router, prefix=API_V1)
+app.include_router(pdf_router.router, prefix=API_V1)
 
 
 @app.exception_handler(StarletteHTTPException)

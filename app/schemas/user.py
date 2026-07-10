@@ -1,5 +1,5 @@
 # app/schemas/user.py
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, ConfigDict, EmailStr, Field
 
 from app.models.user import UserRole
 
@@ -11,6 +11,7 @@ class UserCreate(BaseModel):
     password: str = Field(min_length=8, max_length=128)
     role: UserRole
     driver_id: int | None = None
+    email: EmailStr | None = None
 
 
 class UserUpdate(BaseModel):
@@ -19,6 +20,7 @@ class UserUpdate(BaseModel):
     role: UserRole | None = None
     driver_id: int | None = None
     is_active: bool | None = None
+    email: EmailStr | None = None
 
 
 class UserResponse(BaseModel):
@@ -30,3 +32,4 @@ class UserResponse(BaseModel):
     role: UserRole
     driver_id: int | None
     is_active: bool
+    email: str | None

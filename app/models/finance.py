@@ -45,6 +45,7 @@ class Expense(TimestampMixin, Base):
     # driver-paid expenses become reimbursement lines on a settlement
     paid_by_driver = Column(Boolean, nullable=False, default=False)
     settlement_id = Column(Integer, ForeignKey("settlements.id"), nullable=True)
+    receipt_file_id = Column(Integer, ForeignKey("file_objects.id"), nullable=True)
 
 
 class FuelPurchase(TimestampMixin, Base):

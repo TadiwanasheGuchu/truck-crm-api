@@ -50,6 +50,7 @@ class ComplianceDocument(TimestampMixin, Base):
     detail = Column(String, nullable=True)  # e.g. licence class
     issued_at = Column(Date, nullable=True)
     expires_at = Column(Date, nullable=False, index=True)
+    file_id = Column(Integer, ForeignKey("file_objects.id"), nullable=True)
 
     truck = relationship("Truck")
     driver = relationship("Driver")

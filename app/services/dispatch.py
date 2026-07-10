@@ -8,6 +8,7 @@ from sqlalchemy.orm import Session
 
 from app.models.company import Company
 from app.models.driver import Driver, DriverStatus
+from app.models.notification import NotificationEvent
 from app.models.trip import (
     SegmentStatus,
     Trip,
@@ -17,7 +18,7 @@ from app.models.trip import (
     TripStatus,
 )
 from app.models.truck import Truck, TruckStatus
-from app.services import fleet
+from app.services import fleet, notify
 
 TRIP_TRANSITIONS: dict[TripStatus, set[TripStatus]] = {
     TripStatus.planned: {TripStatus.in_progress, TripStatus.cancelled},
@@ -261,6 +262,20 @@ def assign_segment(
             segment_id=segment.id,
             note=f"HOS warning: {warning}",
         )
+    notify.notify_users(
+        db,
+        company_id,
+        notify.driver_users(db, company_id, driver_id),
+        NotificationEvent.trip_assigned,
+        title=f"New assignment: {segment.origin} -> {segment.destination}",
+        body=(
+            f"You have been assigned to trip {segment.trip.reference_number}, "
+            f"segment {segment.sequence_order}: {segment.origin} -> "
+            f"{segment.destination}."
+        ),
+        entity_type="trip_segment",
+        entity_id=segment.id,
+    )
 
 
 def advance_truck_odometer(db: Session, segment: TripSegment) -> None:
@@ -350,6 +365,17 @@ def _set_trip_status(db: Session, trip: Trip, new_status: TripStatus, user_id: i
         new_value=new_status.value,
         note="auto-derived from segment statuses",
     )
+    if new_status == TripStatus.completed:
+        notify.notify_users(
+            db,
+            trip.company_id,
+            notify.dispatch_staff(db, trip.company_id),
+            NotificationEvent.trip_completed,
+            title=f"Trip {trip.reference_number} completed",
+            body=f"All segments of trip {trip.reference_number} are completed.",
+            entity_type="trip",
+            entity_id=trip.id,
+        )
 
 
 def cancel_trip_assignments(db: Session, trip: Trip, user_id: int | None) -> None:

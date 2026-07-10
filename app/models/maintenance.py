@@ -45,6 +45,7 @@ class MaintenanceRecord(TimestampMixin, Base):
     cost = Column(Numeric(12, 2), nullable=True)
     vendor = Column(String, nullable=True)
     performed_at = Column(DateTime(timezone=True), nullable=True)
+    invoice_file_id = Column(Integer, ForeignKey("file_objects.id"), nullable=True)
 
     truck = relationship("Truck")
 

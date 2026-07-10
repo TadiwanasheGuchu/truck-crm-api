@@ -1,5 +1,5 @@
 # app/models/company.py
-from sqlalchemy import Column, Float, Integer, String
+from sqlalchemy import Boolean, Column, Float, Integer, String
 from sqlalchemy.orm import relationship
 
 from app.core.database import Base
@@ -18,6 +18,10 @@ class Company(TimestampMixin, Base):
     )
     hos_weekly_driving_limit_hours = Column(
         Float, nullable=False, default=60.0, server_default="60"
+    )
+    # when on, a trip must have a POD document before it can be invoiced
+    require_pod_for_invoicing = Column(
+        Boolean, nullable=False, default=False, server_default="false"
     )
 
     users = relationship("User")

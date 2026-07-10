@@ -15,6 +15,7 @@ class CompanyUpdate(BaseModel):
     name: str | None = Field(default=None, min_length=2, max_length=200)
     hos_daily_driving_limit_hours: float | None = Field(default=None, gt=0, le=24)
     hos_weekly_driving_limit_hours: float | None = Field(default=None, gt=0, le=168)
+    require_pod_for_invoicing: bool | None = None
 
 
 class CompanyResponse(BaseModel):
@@ -23,6 +24,7 @@ class CompanyResponse(BaseModel):
     subscription_plan: str
     hos_daily_driving_limit_hours: float
     hos_weekly_driving_limit_hours: float
+    require_pod_for_invoicing: bool
     created_at: datetime
 
     model_config = {"from_attributes": True}

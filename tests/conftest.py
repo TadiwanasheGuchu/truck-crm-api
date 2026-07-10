@@ -1,4 +1,11 @@
 # tests/conftest.py
+import os
+import tempfile
+
+# must be set before the app (and its cached settings) is imported
+os.environ.setdefault("ENABLE_SCHEDULER", "false")
+os.environ.setdefault("FILE_STORAGE_DIR", tempfile.mkdtemp(prefix="truckcrm-uploads-"))
+
 import pytest
 from fastapi.testclient import TestClient
 from sqlalchemy import create_engine
@@ -7,6 +14,7 @@ from sqlalchemy.pool import StaticPool
 
 from app.core.database import Base, get_db
 from app.main import app
+from app.services.notify import DEV_OUTBOX
 
 engine = create_engine(
     "sqlite://",
@@ -36,6 +44,12 @@ def client(db_session):
     with TestClient(app) as c:
         yield c
     app.dependency_overrides.clear()
+
+
+@pytest.fixture(autouse=True)
+def _clear_dev_outbox():
+    DEV_OUTBOX.clear()
+    yield
 
 
 def register_company(client, company_name="Acme Trucking", username="admin1",

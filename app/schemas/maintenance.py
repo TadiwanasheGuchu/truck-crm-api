@@ -18,6 +18,7 @@ class MaintenanceRecordCreate(BaseModel):
     cost: Decimal | None = Field(default=None, ge=0, decimal_places=2)
     vendor: str | None = Field(default=None, max_length=200)
     performed_at: datetime | None = None
+    invoice_file_id: int | None = None
     # advancing schedule: pass the schedule this work fulfils
     schedule_id: int | None = None
 
@@ -32,6 +33,7 @@ class MaintenanceRecordUpdate(BaseModel):
     cost: Decimal | None = Field(default=None, ge=0, decimal_places=2)
     vendor: str | None = Field(default=None, max_length=200)
     performed_at: datetime | None = None
+    invoice_file_id: int | None = None
 
 
 class MaintenanceRecordResponse(BaseModel):
@@ -47,6 +49,7 @@ class MaintenanceRecordResponse(BaseModel):
     cost: Decimal | None
     vendor: str | None
     performed_at: datetime | None
+    invoice_file_id: int | None
     created_at: datetime
     updated_at: datetime
 

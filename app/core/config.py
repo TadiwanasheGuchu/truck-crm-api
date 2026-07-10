@@ -14,9 +14,34 @@ class Settings(BaseSettings):
     REFRESH_TOKEN_EXPIRE_DAYS: int = 7
     CORS_ORIGINS: str = "http://localhost:3000"
 
+    # file storage (Phase 7): "local" now; "s3" reserved for production
+    STORAGE_PROVIDER: str = "local"
+    FILE_STORAGE_DIR: str = "uploads"
+    MAX_UPLOAD_MB: int = 10
+
+    # email — notifications fall back to in-app + log when SMTP is not configured
+    SMTP_HOST: str = ""
+    SMTP_PORT: int = 587
+    SMTP_USER: str = ""
+    SMTP_PASSWORD: str = ""
+    SMTP_FROM: str = "noreply@truckcrm.local"
+    SMS_ENABLED: bool = False
+
+    # background jobs (APScheduler) — disabled during tests
+    ENABLE_SCHEDULER: bool = True
+
+    # tracking & geo (Phase 8): "none" disables external calls entirely
+    GEO_PROVIDER: str = "none"
+    GEOFENCE_RADIUS_KM: float = 0.5
+    PING_RETENTION_DAYS: int = 90
+
     @property
     def cors_origins_list(self) -> list[str]:
         return [o.strip() for o in self.CORS_ORIGINS.split(",") if o.strip()]
+
+    @property
+    def email_enabled(self) -> bool:
+        return bool(self.SMTP_HOST)
 
 
 @lru_cache

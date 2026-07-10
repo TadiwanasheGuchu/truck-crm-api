@@ -27,6 +27,7 @@ def create_user(
         password_hash=hash_password(payload.password),
         role=payload.role,
         driver_id=payload.driver_id,
+        email=payload.email,
     )
     db.add(user)
     db.commit()
