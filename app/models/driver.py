@@ -44,6 +44,8 @@ class Driver(TimestampMixin, SoftDeleteMixin, Base):
     # per_km: rate per km | percentage_of_revenue: percent (e.g. 25 = 25%)
     # hourly: rate per hour | fixed: amount per settlement period
     pay_rate = Column(Numeric(12, 2), nullable=True)
+    # driver id at the telematics provider; enables HOS sync matching
+    telematics_id = Column(String, nullable=True)
 
     __table_args__ = (
         UniqueConstraint("company_id", "license_number", name="uq_driver_license_company"),

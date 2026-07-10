@@ -1,7 +1,7 @@
 # app/models/duty.py
 import enum
 
-from sqlalchemy import Column, DateTime, Enum, ForeignKey, Integer
+from sqlalchemy import Column, DateTime, Enum, ForeignKey, Integer, String
 from sqlalchemy.orm import relationship
 
 from app.core.database import Base
@@ -26,5 +26,7 @@ class DutyLog(TimestampMixin, Base):
     status = Column(Enum(DutyStatus), nullable=False)
     started_at = Column(DateTime(timezone=True), nullable=False)
     ended_at = Column(DateTime(timezone=True), nullable=False)
+    # manual entry vs synced from a telematics/ELD provider
+    source = Column(String, nullable=False, default="manual", server_default="manual")
 
     driver = relationship("Driver")

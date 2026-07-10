@@ -30,6 +30,7 @@ class DutyLogResponse(BaseModel):
     status: DutyStatus
     started_at: datetime
     ended_at: datetime
+    source: str
     created_at: datetime
 
 

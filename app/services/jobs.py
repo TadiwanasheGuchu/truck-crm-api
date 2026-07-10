@@ -16,7 +16,7 @@ from app.models.billing import Invoice, InvoiceStatus
 from app.models.company import Company
 from app.models.compliance import ComplianceDocument
 from app.models.notification import JobRun, NotificationEvent
-from app.services import billing, notify
+from app.services import billing, notify, tracking
 from app.services.fleet import schedules_due
 
 logger = logging.getLogger("truck_crm.jobs")
@@ -141,6 +141,19 @@ JOBS = {
     "document_expiry_scan": document_expiry_scan,
     "overdue_invoice_scan": overdue_invoice_scan,
     "maintenance_due_scan": maintenance_due_scan,
+    "late_trip_scan": tracking.late_trip_scan,
+    "thin_location_pings": tracking.thin_location_pings,
+    "telematics_sync": tracking.telematics_sync,
+}
+
+# how often each job fires when the in-process scheduler is enabled
+SCHEDULES: dict[str, dict] = {
+    "document_expiry_scan": {"trigger": "cron", "hour": 6, "minute": 0},
+    "overdue_invoice_scan": {"trigger": "cron", "hour": 6, "minute": 10},
+    "maintenance_due_scan": {"trigger": "cron", "hour": 6, "minute": 20},
+    "late_trip_scan": {"trigger": "interval", "minutes": 15},
+    "thin_location_pings": {"trigger": "cron", "hour": 4, "minute": 0},
+    "telematics_sync": {"trigger": "cron", "hour": 2, "minute": 0},
 }
 
 
@@ -178,14 +191,15 @@ def start_scheduler():
 
     scheduler = BackgroundScheduler(timezone="UTC")
     for name in JOBS:
+        schedule = dict(SCHEDULES[name])
+        trigger = schedule.pop("trigger")
         scheduler.add_job(
             _run_with_own_session,
-            "cron",
-            hour=6,
-            minute=0,
+            trigger,
             args=[name],
             id=name,
             replace_existing=True,
+            **schedule,
         )
     scheduler.start()
     logger.info("scheduler started with jobs: %s", ", ".join(JOBS))

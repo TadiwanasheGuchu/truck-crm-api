@@ -117,6 +117,11 @@ class TripSegment(TimestampMixin, Base):
     # state/province/country the leg runs in; feeds the fuel-tax report until
     # per-jurisdiction GPS mileage arrives in Phase 8
     jurisdiction = Column(String, nullable=True)
+    # geocoded endpoints — power geofencing and ETA math
+    origin_lat = Column(Float, nullable=True)
+    origin_lng = Column(Float, nullable=True)
+    destination_lat = Column(Float, nullable=True)
+    destination_lng = Column(Float, nullable=True)
     departure_time = Column(DateTime(timezone=True), nullable=True)
     arrival_time = Column(DateTime(timezone=True), nullable=True)
     pickup_window_start = Column(DateTime(timezone=True), nullable=True)

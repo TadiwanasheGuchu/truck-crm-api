@@ -5,6 +5,8 @@ import tempfile
 # must be set before the app (and its cached settings) is imported
 os.environ.setdefault("ENABLE_SCHEDULER", "false")
 os.environ.setdefault("FILE_STORAGE_DIR", tempfile.mkdtemp(prefix="truckcrm-uploads-"))
+# tests drive the dispatch WebSocket with explicit "poll" messages
+os.environ.setdefault("WS_PUSH_INTERVAL_SECONDS", "30")
 
 import pytest
 from fastapi.testclient import TestClient

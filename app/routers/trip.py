@@ -8,6 +8,7 @@ from sqlalchemy.sql import func
 
 from app.core.database import get_db
 from app.core.deps import get_current_user, require_roles
+from app.integrations.geo import enrich_segment_geo
 from app.models.client import Client
 from app.models.trip import (
     SegmentStatus,
@@ -352,6 +353,8 @@ def create_segment(
     truck_id = data.pop("truck_id")
     driver_id = data.pop("driver_id")
     segment = TripSegment(**data)
+    # geocode endpoints / auto-fill distance when a geo provider is configured
+    enrich_segment_geo(segment)
     db.add(segment)
     db.flush()
     # a lane rate for this origin/destination prices a still-unpriced trip

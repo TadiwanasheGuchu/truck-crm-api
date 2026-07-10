@@ -18,6 +18,7 @@ class DriverCreate(BaseModel):
     status: DriverStatus = DriverStatus.available
     pay_type: PayType | None = None
     pay_rate: Decimal | None = Field(default=None, gt=0, decimal_places=2)
+    telematics_id: str | None = Field(default=None, max_length=100)
 
 
 class DriverUpdate(BaseModel):
@@ -29,6 +30,7 @@ class DriverUpdate(BaseModel):
     status: DriverStatus | None = None
     pay_type: PayType | None = None
     pay_rate: Decimal | None = Field(default=None, gt=0, decimal_places=2)
+    telematics_id: str | None = Field(default=None, max_length=100)
 
 
 class DriverResponse(BaseModel):
@@ -42,5 +44,6 @@ class DriverResponse(BaseModel):
     status: DriverStatus
     pay_type: PayType | None
     pay_rate: Decimal | None
+    telematics_id: str | None
     created_at: datetime
     updated_at: datetime

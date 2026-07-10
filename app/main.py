@@ -29,6 +29,7 @@ from app.routers import notification as notification_router
 from app.routers import pdf as pdf_router
 from app.routers import report as report_router
 from app.routers import settlement as settlement_router
+from app.routers import tracking as tracking_router
 from app.routers import trip as trip_router
 from app.routers import truck as truck_router
 from app.routers import user as user_router
@@ -83,6 +84,7 @@ app.include_router(file_router.router, prefix=API_V1)
 app.include_router(document_router.router, prefix=API_V1)
 app.include_router(notification_router.router, prefix=API_V1)
 app.include_router(pdf_router.router, prefix=API_V1)
+app.include_router(tracking_router.router, prefix=API_V1)
 
 
 @app.exception_handler(StarletteHTTPException)

@@ -88,6 +88,10 @@ class TripSegmentCreate(BaseModel):
     sequence_order: int = Field(ge=1)
     distance_km: float | None = Field(default=None, gt=0)
     jurisdiction: str | None = Field(default=None, min_length=2, max_length=100)
+    origin_lat: float | None = Field(default=None, ge=-90, le=90)
+    origin_lng: float | None = Field(default=None, ge=-180, le=180)
+    destination_lat: float | None = Field(default=None, ge=-90, le=90)
+    destination_lng: float | None = Field(default=None, ge=-180, le=180)
     departure_time: datetime | None = None
     arrival_time: datetime | None = None
     pickup_window_start: datetime | None = None
@@ -111,6 +115,10 @@ class TripSegmentUpdate(BaseModel):
     sequence_order: int | None = Field(default=None, ge=1)
     distance_km: float | None = Field(default=None, gt=0)
     jurisdiction: str | None = Field(default=None, min_length=2, max_length=100)
+    origin_lat: float | None = Field(default=None, ge=-90, le=90)
+    origin_lng: float | None = Field(default=None, ge=-180, le=180)
+    destination_lat: float | None = Field(default=None, ge=-90, le=90)
+    destination_lng: float | None = Field(default=None, ge=-180, le=180)
     departure_time: datetime | None = None
     arrival_time: datetime | None = None
     pickup_window_start: datetime | None = None
@@ -132,6 +140,10 @@ class TripSegmentResponse(BaseModel):
     sequence_order: int
     distance_km: float | None
     jurisdiction: str | None
+    origin_lat: float | None
+    origin_lng: float | None
+    destination_lat: float | None
+    destination_lng: float | None
     departure_time: datetime | None
     arrival_time: datetime | None
     pickup_window_start: datetime | None

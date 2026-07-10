@@ -34,6 +34,8 @@ class Settings(BaseSettings):
     GEO_PROVIDER: str = "none"
     GEOFENCE_RADIUS_KM: float = 0.5
     PING_RETENTION_DAYS: int = 90
+    # how often the dispatch WebSocket pushes without being asked
+    WS_PUSH_INTERVAL_SECONDS: float = 1.0
 
     @property
     def cors_origins_list(self) -> list[str]:
