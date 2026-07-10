@@ -4,9 +4,9 @@ A FastAPI + SQLAlchemy + PostgreSQL system for trucking companies: fleet, driver
 dispatch, billing, and compliance. This roadmap breaks the remaining work into 10 phases,
 each with its own file in [`docs/phases/`](./phases/).
 
-## Current state (as of 2026-07-09, late evening)
+## Current state (as of 2026-07-10)
 
-**Phases 1–6 are complete** (see status headers in each phase file):
+**Phases 1–8 are complete** (see status headers in each phase file):
 - Git repo with per-phase commits; Alembic migrations (6 revisions, up/down verified);
   pydantic-settings config
 - JWT auth (register/login/refresh), bcrypt hashing, admin/dispatcher/driver roles,
@@ -25,14 +25,25 @@ each with its own file in [`docs/phases/`](./phases/).
   aging, void), expenses & fuel purchases (litres, per-jurisdiction), quarterly
   fuel-tax report, driver settlements for all four pay types (idempotent generation),
   trip profitability
-- 68 passing tests; ruff clean; every phase smoke-tested live against PostgreSQL 17
+- **Documents & notifications (Phase 7):** file uploads behind a storage abstraction
+  (local disk now, S3 slot-in), trip documents with a POD flow that can gate invoicing,
+  ReportLab PDFs (invoice/settlement/BOL), in-app notification feed with per-user
+  channel preferences, SMTP email (dev outbox fallback), APScheduler jobs with a
+  JobRun audit log and idempotent dedupe (expiry, overdue, maintenance scans)
+- **Tracking & real-time (Phase 8):** idempotent GPS ping ingest with retention
+  thinning, config-driven geocoding/routing (auto segment distances), geofence auto
+  check-calls, per-segment ETA with one-shot late alerts, company-scoped dispatch
+  WebSocket + polling fallback, Samsara telematics integration (encrypted tokens,
+  odometer/HOS sync, mock provider for tests). Known gap: fuel-tax distance still uses
+  per-segment jurisdictions, not route-geometry splitting.
+- 84 passing tests; ruff clean; every phase smoke-tested live against PostgreSQL 17
 
 **Business rules locked in (2026-07-09):** metric units everywhere (km/litres, generic
 per-jurisdiction fuel-tax report — no US IFTA formatting), status flows exactly as the
 Phase 4 spec, all four driver pay types (per_km, percentage_of_revenue, hourly, fixed).
 
-**Next up:** Phase 7 (documents & notifications) and/or Phase 8 (tracking & real-time) —
-Phase 8 only needs Phase 4, so they can run in parallel.
+**Next up:** Phase 9 (customer portal & driver app API) — its dependencies (7, 8) are
+done — then Phase 10 (analytics, hardening & deployment).
 
 ## Phases
 
