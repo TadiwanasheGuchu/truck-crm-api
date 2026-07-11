@@ -25,7 +25,8 @@ class DutyLog(TimestampMixin, Base):
     driver_id = Column(Integer, ForeignKey("drivers.id"), nullable=False, index=True)
     status = Column(Enum(DutyStatus), nullable=False)
     started_at = Column(DateTime(timezone=True), nullable=False)
-    ended_at = Column(DateTime(timezone=True), nullable=False)
+    # NULL = the driver is currently in this status (quick-switch open log)
+    ended_at = Column(DateTime(timezone=True), nullable=True)
     # manual entry vs synced from a telematics/ELD provider
     source = Column(String, nullable=False, default="manual", server_default="manual")
 

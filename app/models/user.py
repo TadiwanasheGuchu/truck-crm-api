@@ -10,6 +10,8 @@ class UserRole(enum.Enum):
     admin = "admin"
     dispatcher = "dispatcher"
     driver = "driver"
+    # portal account tied to a Client record; sees only that client's data
+    client_user = "client_user"
 
 
 class User(Base):
@@ -21,5 +23,6 @@ class User(Base):
     password_hash = Column(String, nullable=False)
     role = Column(Enum(UserRole), nullable=False)
     driver_id = Column(Integer, ForeignKey("drivers.id"), nullable=True)
+    client_id = Column(Integer, ForeignKey("clients.id"), nullable=True)
     is_active = Column(Boolean, nullable=False, default=True, server_default="true")
     email = Column(String, nullable=True)

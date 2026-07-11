@@ -10,6 +10,7 @@ from app.core.database import get_db
 from app.core.deps import get_current_user, require_roles
 from app.integrations.geo import enrich_segment_geo
 from app.models.client import Client
+from app.models.notification import NotificationEvent
 from app.models.trip import (
     SegmentStatus,
     Trip,
@@ -33,7 +34,7 @@ from app.schemas.trip import (
     TripStatusUpdate,
     TripUpdate,
 )
-from app.services import billing, dispatch
+from app.services import billing, dispatch, notify
 from app.services.crud import apply_sort, commit_or_conflict, paginate
 
 router = APIRouter(prefix="/trips", tags=["Trips"])
@@ -150,6 +151,16 @@ def create_trip(
     db.add(trip)
     db.flush()
     dispatch.log_event(db, trip.id, TripEventType.created, current_user.id)
+    notify.notify_users(
+        db,
+        current_user.company_id,
+        notify.client_users(db, current_user.company_id, trip.client_id),
+        NotificationEvent.shipment_booked,
+        title=f"Shipment {trip.reference_number} booked",
+        body=f"Your shipment {trip.reference_number} has been booked.",
+        entity_type="trip",
+        entity_id=trip.id,
+    )
     overdue = billing.overdue_invoices(db, current_user.company_id, trip.client_id)
     if overdue:
         outstanding = sum(billing.invoice_balance(inv) for inv in overdue)
@@ -225,6 +236,7 @@ def change_trip_status(
         old_value=old.value,
         new_value=payload.status.value,
     )
+    dispatch.notify_shipment_status(db, trip, payload.status)
     db.commit()
     db.refresh(trip)
     return trip

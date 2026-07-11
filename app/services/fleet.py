@@ -2,7 +2,7 @@
 """Compliance expiry rules, hours-of-service math, and maintenance-due logic."""
 from datetime import UTC, date, datetime, timedelta
 
-from sqlalchemy import func
+from sqlalchemy import func, or_
 from sqlalchemy.orm import Session
 
 from app.models.company import Company
@@ -71,7 +71,8 @@ def _as_utc(dt: datetime) -> datetime:
 
 
 def duty_hours_summary(db: Session, company_id: int, driver_id: int, period: str) -> dict:
-    """Total hours per duty status inside the rolling period, clipped to the window."""
+    """Total hours per duty status inside the rolling period, clipped to the
+    window. Open quick-switch logs (no end yet) count up to now."""
     window_end = datetime.now(UTC)
     window_start = window_end - timedelta(days=PERIOD_DAYS[period])
     logs = (
@@ -79,15 +80,16 @@ def duty_hours_summary(db: Session, company_id: int, driver_id: int, period: str
         .filter(
             DutyLog.company_id == company_id,
             DutyLog.driver_id == driver_id,
-            DutyLog.ended_at >= window_start,
+            or_(DutyLog.ended_at >= window_start, DutyLog.ended_at.is_(None)),
             DutyLog.started_at <= window_end,
         )
         .all()
     )
     totals = {status.value: 0.0 for status in DutyStatus}
     for log in logs:
+        ended = _as_utc(log.ended_at) if log.ended_at else window_end
         totals[log.status.value] += _overlap_hours(
-            _as_utc(log.started_at), _as_utc(log.ended_at), window_start, window_end
+            _as_utc(log.started_at), ended, window_start, window_end
         )
     return {status: round(hours, 2) for status, hours in totals.items()}
 

@@ -18,6 +18,7 @@ from app.routers import compliance as compliance_router
 from app.routers import dispatch as dispatch_router
 from app.routers import document as document_router
 from app.routers import driver as driver_router
+from app.routers import driver_app as driver_app_router
 from app.routers import duty as duty_router
 from app.routers import expense as expense_router
 from app.routers import file as file_router
@@ -27,6 +28,7 @@ from app.routers import invoice as invoice_router
 from app.routers import maintenance as maintenance_router
 from app.routers import notification as notification_router
 from app.routers import pdf as pdf_router
+from app.routers import portal as portal_router
 from app.routers import report as report_router
 from app.routers import settlement as settlement_router
 from app.routers import tracking as tracking_router
@@ -85,6 +87,10 @@ app.include_router(document_router.router, prefix=API_V1)
 app.include_router(notification_router.router, prefix=API_V1)
 app.include_router(pdf_router.router, prefix=API_V1)
 app.include_router(tracking_router.router, prefix=API_V1)
+app.include_router(portal_router.router, prefix=API_V1)
+app.include_router(portal_router.public_router, prefix=API_V1)
+app.include_router(portal_router.quotes_router, prefix=API_V1)
+app.include_router(driver_app_router.router, prefix=API_V1)
 
 
 @app.exception_handler(StarletteHTTPException)

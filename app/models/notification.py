@@ -24,6 +24,11 @@ class NotificationEvent(enum.Enum):
     trip_completed = "trip_completed"
     maintenance_due = "maintenance_due"
     trip_late = "trip_late"
+    # customer portal (Phase 9)
+    shipment_booked = "shipment_booked"
+    shipment_picked_up = "shipment_picked_up"
+    shipment_delivered = "shipment_delivered"
+    quote_updated = "quote_updated"
 
 
 class Notification(Base):

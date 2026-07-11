@@ -26,6 +26,10 @@ class Settings(BaseSettings):
     SMTP_PASSWORD: str = ""
     SMTP_FROM: str = "noreply@truckcrm.local"
     SMS_ENABLED: bool = False
+    # push notifications (Firebase Cloud Messaging); dev outbox when empty
+    FCM_SERVER_KEY: str = ""
+    # login-free tracking links stay valid this long after issuance
+    TRACKING_LINK_EXPIRY_DAYS: int = 14
 
     # background jobs (APScheduler) — disabled during tests
     ENABLE_SCHEDULER: bool = True

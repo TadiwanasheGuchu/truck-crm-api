@@ -8,6 +8,7 @@ import logging
 import smtplib
 from email.message import EmailMessage
 
+import httpx
 from sqlalchemy.orm import Session
 
 from app.core.config import settings
@@ -22,6 +23,8 @@ logger = logging.getLogger("truck_crm.notify")
 
 # (to, subject, body, [attachment filenames]) records when SMTP is not configured
 DEV_OUTBOX: list[dict] = []
+# push notifications land here when FCM is not configured
+PUSH_OUTBOX: list[dict] = []
 
 Attachment = tuple[str, bytes, str]  # filename, payload, mime type
 
@@ -70,6 +73,35 @@ def send_sms(to: str, body: str) -> bool:
     return True
 
 
+def send_push(db: Session, user_id: int, title: str, body: str) -> int:
+    """Push to every device the user registered. Without FCM_SERVER_KEY the
+    message lands in PUSH_OUTBOX so dev/test behaviour is deterministic."""
+    from app.models.portal import DeviceToken
+
+    tokens = db.query(DeviceToken).filter(DeviceToken.user_id == user_id).all()
+    if not tokens:
+        return 0
+    for device in tokens:
+        record = {"token": device.token, "title": title, "body": body}
+        if not settings.FCM_SERVER_KEY:
+            PUSH_OUTBOX.append(record)
+            logger.info("push (dev outbox) -> %s: %s", device.token[:12], title)
+            continue
+        try:
+            httpx.post(
+                "https://fcm.googleapis.com/fcm/send",
+                headers={"Authorization": f"key={settings.FCM_SERVER_KEY}"},
+                json={
+                    "to": device.token,
+                    "notification": {"title": title, "body": body},
+                },
+                timeout=10,
+            ).raise_for_status()
+        except Exception:
+            logger.exception("push delivery failed for token %s…", device.token[:12])
+    return len(tokens)
+
+
 def _preference(db: Session, user_id: int, event: NotificationEvent):
     return (
         db.query(NotificationPreference)
@@ -116,6 +148,7 @@ def notify_users(
             emailed = send_email(user.email, title, body, attachments)
         if sms_on:
             send_sms(user.username, body)
+        send_push(db, user.id, title, body)
 
         if in_app or dedupe_key is not None:
             notification = Notification(
@@ -165,6 +198,19 @@ def driver_users(db: Session, company_id: int, driver_id: int) -> list[User]:
         .filter(
             User.company_id == company_id,
             User.driver_id == driver_id,
+            User.is_active.is_(True),
+        )
+        .all()
+    )
+
+
+def client_users(db: Session, company_id: int, client_id: int) -> list[User]:
+    return (
+        db.query(User)
+        .filter(
+            User.company_id == company_id,
+            User.client_id == client_id,
+            User.role == UserRole.client_user,
             User.is_active.is_(True),
         )
         .all()

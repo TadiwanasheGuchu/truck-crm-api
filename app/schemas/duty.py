@@ -29,7 +29,7 @@ class DutyLogResponse(BaseModel):
     driver_id: int
     status: DutyStatus
     started_at: datetime
-    ended_at: datetime
+    ended_at: datetime | None
     source: str
     created_at: datetime
 

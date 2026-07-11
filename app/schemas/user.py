@@ -11,6 +11,7 @@ class UserCreate(BaseModel):
     password: str = Field(min_length=8, max_length=128)
     role: UserRole
     driver_id: int | None = None
+    client_id: int | None = None
     email: EmailStr | None = None
 
 
@@ -31,5 +32,6 @@ class UserResponse(BaseModel):
     username: str
     role: UserRole
     driver_id: int | None
+    client_id: int | None
     is_active: bool
     email: str | None

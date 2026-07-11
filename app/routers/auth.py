@@ -1,19 +1,22 @@
 # app/routers/auth.py
+from datetime import UTC, datetime
+
 import jwt
 from fastapi import APIRouter, Depends, HTTPException, status
 from fastapi.security import OAuth2PasswordRequestForm
 from sqlalchemy.orm import Session
 
 from app.core.database import get_db
-from app.core.deps import get_current_user
+from app.core.deps import get_any_user
 from app.core.security import (
     create_access_token,
     create_refresh_token,
-    decode_token,
+    decode_token_payload,
     hash_password,
     verify_password,
 )
 from app.models.company import Company
+from app.models.portal import RevokedToken
 from app.models.user import User, UserRole
 from app.schemas.auth import (
     ChangePasswordRequest,
@@ -71,36 +74,61 @@ def login(form: OAuth2PasswordRequestForm = Depends(), db: Session = Depends(get
     )
 
 
-@router.post("/refresh", response_model=TokenResponse)
-def refresh(payload: RefreshRequest, db: Session = Depends(get_db)):
+def _validate_refresh(payload: RefreshRequest, db: Session) -> tuple[dict, User]:
     try:
-        user_id = decode_token(payload.refresh_token, expected_type="refresh")
+        claims = decode_token_payload(payload.refresh_token, expected_type="refresh")
     except jwt.InvalidTokenError:
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED, detail="Invalid refresh token"
         ) from None
 
-    user = db.query(User).filter(User.id == user_id).first()
+    jti = claims.get("jti")
+    if jti and db.query(RevokedToken).filter(RevokedToken.jti == jti).first():
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED, detail="Token has been revoked"
+        )
+    user = db.query(User).filter(User.id == int(claims["sub"])).first()
     if not user or not user.is_active:
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED, detail="Invalid refresh token"
         )
+    return claims, user
 
+
+@router.post("/refresh", response_model=TokenResponse)
+def refresh(payload: RefreshRequest, db: Session = Depends(get_db)):
+    _, user = _validate_refresh(payload, db)
     return TokenResponse(
         access_token=create_access_token(user.id),
         refresh_token=create_refresh_token(user.id),
     )
 
 
+@router.post("/logout", status_code=status.HTTP_204_NO_CONTENT)
+def logout(payload: RefreshRequest, db: Session = Depends(get_db)):
+    """Revoke a refresh token (mobile device sign-out). The short-lived access
+    token expires on its own."""
+    claims, user = _validate_refresh(payload, db)
+    if claims.get("jti"):
+        db.add(
+            RevokedToken(
+                jti=claims["jti"],
+                user_id=user.id,
+                expires_at=datetime.fromtimestamp(claims["exp"], tz=UTC),
+            )
+        )
+        db.commit()
+
+
 @router.get("/me", response_model=UserResponse)
-def me(current_user: User = Depends(get_current_user)):
+def me(current_user: User = Depends(get_any_user)):
     return current_user
 
 
 @router.post("/change-password", status_code=status.HTTP_204_NO_CONTENT)
 def change_password(
     payload: ChangePasswordRequest,
-    current_user: User = Depends(get_current_user),
+    current_user: User = Depends(get_any_user),
     db: Session = Depends(get_db),
 ):
     if not verify_password(payload.current_password, current_user.password_hash):

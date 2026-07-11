@@ -353,6 +353,36 @@ def derive_trip_status(db: Session, trip: Trip, user_id: int | None) -> None:
         _set_trip_status(db, trip, TripStatus.completed, user_id)
 
 
+def notify_shipment_status(db: Session, trip: Trip, new_status: TripStatus) -> None:
+    """Customer-facing shipment updates to the client's portal users."""
+    shipment_events = {
+        TripStatus.in_progress: (
+            NotificationEvent.shipment_picked_up,
+            f"Shipment {trip.reference_number} picked up",
+            f"Your shipment {trip.reference_number} is on the road.",
+        ),
+        TripStatus.completed: (
+            NotificationEvent.shipment_delivered,
+            f"Shipment {trip.reference_number} delivered",
+            f"Your shipment {trip.reference_number} has been delivered.",
+        ),
+    }
+    if new_status not in shipment_events:
+        return
+    event, title, body = shipment_events[new_status]
+    notify.notify_users(
+        db,
+        trip.company_id,
+        notify.client_users(db, trip.company_id, trip.client_id),
+        event,
+        title=title,
+        body=body,
+        entity_type="trip",
+        entity_id=trip.id,
+        dedupe_key=f"shipment:{trip.id}:{event.value}",
+    )
+
+
 def _set_trip_status(db: Session, trip: Trip, new_status: TripStatus, user_id: int | None):
     old = trip.overall_status
     trip.overall_status = new_status
@@ -376,6 +406,7 @@ def _set_trip_status(db: Session, trip: Trip, new_status: TripStatus, user_id: i
             entity_type="trip",
             entity_id=trip.id,
         )
+    notify_shipment_status(db, trip, new_status)
 
 
 def cancel_trip_assignments(db: Session, trip: Trip, user_id: int | None) -> None:

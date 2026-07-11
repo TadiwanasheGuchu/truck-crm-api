@@ -18,6 +18,7 @@ from app.models import (  # noqa: F401
     inspection,
     maintenance,
     notification,
+    portal,
     tracking,
     trip,
     truck,

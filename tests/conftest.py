@@ -16,7 +16,7 @@ from sqlalchemy.pool import StaticPool
 
 from app.core.database import Base, get_db
 from app.main import app
-from app.services.notify import DEV_OUTBOX
+from app.services.notify import DEV_OUTBOX, PUSH_OUTBOX
 
 engine = create_engine(
     "sqlite://",
@@ -51,6 +51,7 @@ def client(db_session):
 @pytest.fixture(autouse=True)
 def _clear_dev_outbox():
     DEV_OUTBOX.clear()
+    PUSH_OUTBOX.clear()
     yield
 
 
