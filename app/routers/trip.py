@@ -3,7 +3,7 @@ from datetime import datetime
 from typing import Literal
 
 from fastapi import APIRouter, Depends, HTTPException, Query
-from sqlalchemy.orm import Session
+from sqlalchemy.orm import Session, selectinload
 from sqlalchemy.sql import func
 
 from app.core.database import get_db
@@ -49,8 +49,12 @@ REFERENCE_CONFLICT_MSG = "Could not allocate a unique trip reference; please ret
 
 
 def _scoped(db: Session, user: User):
-    return db.query(Trip).filter(
-        Trip.company_id == user.company_id, Trip.deleted_at.is_(None)
+    # TripResponse exposes computed route/client fields; eager-load so list
+    # pages stay at a constant query count
+    return (
+        db.query(Trip)
+        .options(selectinload(Trip.segments), selectinload(Trip.client))
+        .filter(Trip.company_id == user.company_id, Trip.deleted_at.is_(None))
     )
 
 

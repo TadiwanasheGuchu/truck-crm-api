@@ -99,6 +99,29 @@ class Trip(TimestampMixin, SoftDeleteMixin, Base):
         order_by="TripEvent.created_at",
     )
 
+    # denormalized route summary for list views (additive API fields);
+    # list endpoints selectinload segments/client so these stay one query
+    @property
+    def origin(self) -> str | None:
+        return self.segments[0].origin if self.segments else None
+
+    @property
+    def destination(self) -> str | None:
+        return self.segments[-1].destination if self.segments else None
+
+    @property
+    def segment_count(self) -> int:
+        return len(self.segments)
+
+    @property
+    def total_distance_km(self) -> float | None:
+        distances = [s.distance_km for s in self.segments if s.distance_km]
+        return round(sum(distances), 1) if distances else None
+
+    @property
+    def client_name(self) -> str | None:
+        return self.client.company_name if self.client else None
+
     __table_args__ = (
         UniqueConstraint("company_id", "reference_number", name="uq_trip_reference_company"),
     )

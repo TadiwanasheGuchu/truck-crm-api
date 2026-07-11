@@ -67,6 +67,12 @@ class TripResponse(BaseModel):
     fuel_surcharge: Decimal | None
     currency: str
     invoice_id: int | None
+    # route summary (computed) — additive fields for list views
+    origin: str | None
+    destination: str | None
+    segment_count: int
+    total_distance_km: float | None
+    client_name: str | None
     created_at: datetime
     updated_at: datetime
 
