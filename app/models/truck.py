@@ -35,6 +35,8 @@ class Truck(TimestampMixin, SoftDeleteMixin, Base):
     status = Column(Enum(TruckStatus), nullable=False, default=TruckStatus.active, index=True)
     # cumulative odometer reading; only ever increases (trip completion, maintenance)
     current_odometer_km = Column(Float, nullable=True)
+    # max payload — makes "loaded 18.4t of 20t" honest instead of decorative
+    capacity_kg = Column(Float, nullable=True)
     last_service_date = Column(Date, nullable=True)
     # vehicle id at the telematics provider (Samsara/Motive); enables sync matching
     telematics_id = Column(String, nullable=True)

@@ -16,6 +16,7 @@ class TruckCreate(BaseModel):
     year: int | None = Field(default=None, ge=1950, le=2100)
     status: TruckStatus = TruckStatus.active
     current_odometer_km: float | None = Field(default=None, ge=0)
+    capacity_kg: float | None = Field(default=None, gt=0)
     last_service_date: date | None = None
     telematics_id: str | None = Field(default=None, max_length=100)
 
@@ -30,6 +31,7 @@ class TruckUpdate(BaseModel):
     year: int | None = Field(default=None, ge=1950, le=2100)
     status: TruckStatus | None = None
     current_odometer_km: float | None = Field(default=None, ge=0)
+    capacity_kg: float | None = Field(default=None, gt=0)
     last_service_date: date | None = None
     telematics_id: str | None = Field(default=None, max_length=100)
 
@@ -46,6 +48,7 @@ class TruckResponse(BaseModel):
     year: int | None
     status: TruckStatus
     current_odometer_km: float | None
+    capacity_kg: float | None
     last_service_date: date | None
     telematics_id: str | None
     created_at: datetime

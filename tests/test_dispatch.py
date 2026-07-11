@@ -560,3 +560,40 @@ def test_trip_filters_by_driver_and_truck(client, admin_headers):
 
     r = client.get(f"{API}/trips/", params={"status": "planned"}, headers=admin_headers)
     assert {t["id"] for t in r.json()["items"]} == {trip["id"], other_trip["id"]}
+
+
+def test_fleet_status_endpoint(client, admin_headers):
+    truck = _make_truck(client, admin_headers, plate="FLT001")
+    client.patch(
+        f"{API}/trucks/{truck['id']}", json={"capacity_kg": 20000},
+        headers=admin_headers,
+    )
+    driver = _make_driver(client, admin_headers)
+    client_rec = _make_client_record(client, admin_headers)
+    trip = _make_trip(client, admin_headers, client_rec["id"])
+    seg = _make_segment(
+        client, admin_headers, trip["id"], truck_id=truck["id"],
+        driver_id=driver["id"], distance_km=440.0,
+    )
+    _segment_status(client, admin_headers, seg["id"], "in_transit")
+    r = client.post(
+        f"{API}/tracking/pings",
+        json={"truck_id": truck["id"],
+              "pings": [{"lat": -18.0, "lng": 30.9,
+                         "recorded_at": "2026-07-11T08:00:00Z"}]},
+        headers=admin_headers,
+    )
+    assert r.status_code == 201
+
+    r = client.get(f"{API}/dispatch/fleet", headers=admin_headers)
+    assert r.status_code == 200, r.text
+    item = next(x for x in r.json() if x["plate_number"] == "FLT001")
+    assert item["capacity_kg"] == 20000
+    assert item["trip"]["trip_reference"] == trip["reference_number"]
+    assert item["trip"]["driver_name"] == driver["full_name"]
+    assert item["position"]["lat"] == -18.0
+    assert item["maintenance_due"] is False
+
+    # drivers cannot see the fleet strip
+    driver_headers = _make_driver_user(client, admin_headers, driver["id"], username="flt1")
+    assert client.get(f"{API}/dispatch/fleet", headers=driver_headers).status_code == 403

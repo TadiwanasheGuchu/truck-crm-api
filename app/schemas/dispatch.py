@@ -16,6 +16,39 @@ class DispatchBoard(BaseModel):
     missing_documents: list[TripResponse]
 
 
+class FleetTripInfo(BaseModel):
+    segment_id: int
+    trip_id: int
+    trip_reference: str
+    origin: str
+    destination: str
+    status: SegmentStatus
+    distance_km: float | None
+    cargo_weight_kg: float | None
+    driver_name: str | None
+
+
+class FleetPosition(BaseModel):
+    lat: float
+    lng: float
+    recorded_at: datetime
+
+
+class FleetStatusItem(BaseModel):
+    """One truck's live picture — powers the dashboard fleet strip."""
+
+    truck_id: int
+    plate_number: str
+    truck_status: str
+    capacity_kg: float | None
+    trip: FleetTripInfo | None
+    position: FleetPosition | None
+    eta: datetime | None
+    remaining_km: float | None
+    maintenance_due: bool
+    insurance_days_left: int | None
+
+
 class AvailableResources(BaseModel):
     window_start: datetime | None
     window_end: datetime | None
