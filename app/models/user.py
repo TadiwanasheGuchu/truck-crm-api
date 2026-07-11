@@ -1,7 +1,7 @@
 # app/models/user.py
 import enum
 
-from sqlalchemy import Boolean, Column, Enum, ForeignKey, Integer, String
+from sqlalchemy import Boolean, Column, DateTime, Enum, ForeignKey, Integer, String
 
 from app.core.database import Base
 
@@ -26,3 +26,6 @@ class User(Base):
     client_id = Column(Integer, ForeignKey("clients.id"), nullable=True)
     is_active = Column(Boolean, nullable=False, default=True, server_default="true")
     email = Column(String, nullable=True)
+    # brute-force lockout (Phase 10): exponential backoff after repeated failures
+    failed_login_count = Column(Integer, nullable=False, default=0, server_default="0")
+    locked_until = Column(DateTime(timezone=True), nullable=True)

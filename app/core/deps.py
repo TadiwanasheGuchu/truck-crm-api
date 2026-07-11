@@ -7,6 +7,7 @@ from sqlalchemy.orm import Session
 from app.core.database import get_db
 from app.core.security import decode_token
 from app.models.user import User, UserRole
+from app.services.audit import current_company_id, current_user_id
 
 oauth2_scheme = OAuth2PasswordBearer(tokenUrl="/api/v1/auth/login")
 
@@ -29,6 +30,9 @@ def get_any_user(
     user = db.query(User).filter(User.id == user_id).first()
     if user is None or not user.is_active:
         raise CREDENTIALS_EXC
+    # actor for the automatic audit trail (app/services/audit.py)
+    current_user_id.set(user.id)
+    current_company_id.set(user.company_id)
     return user
 
 

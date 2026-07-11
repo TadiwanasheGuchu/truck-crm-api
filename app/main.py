@@ -1,4 +1,5 @@
 # app/main.py
+import json
 import logging
 from contextlib import asynccontextmanager
 
@@ -7,9 +8,15 @@ from fastapi.encoders import jsonable_encoder
 from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
+from sqlalchemy import text
 from starlette.exceptions import HTTPException as StarletteHTTPException
 
 from app.core.config import settings
+from app.core.hardening import (
+    AuditContextMiddleware,
+    RateLimitMiddleware,
+    SecurityHeadersMiddleware,
+)
 from app.routers import auth as auth_router
 from app.routers import billing as billing_router
 from app.routers import client as client_router
@@ -35,13 +42,44 @@ from app.routers import tracking as tracking_router
 from app.routers import trip as trip_router
 from app.routers import truck as truck_router
 from app.routers import user as user_router
+from app.services import audit  # noqa: F401 — registers the audit-log listeners
 from app.services.jobs import start_scheduler
 
-logging.basicConfig(
-    level=logging.INFO,
-    format="%(asctime)s %(levelname)s %(name)s %(message)s",
-)
+
+class JsonLogFormatter(logging.Formatter):
+    """One JSON object per line — for log shippers in production."""
+
+    def format(self, record: logging.LogRecord) -> str:
+        payload = {
+            "ts": self.formatTime(record, "%Y-%m-%dT%H:%M:%S%z"),
+            "level": record.levelname,
+            "logger": record.name,
+            "message": record.getMessage(),
+        }
+        if record.exc_info:
+            payload["exc_info"] = self.formatException(record.exc_info)
+        return json.dumps(payload, ensure_ascii=False)
+
+
+if settings.ENV == "production":
+    handler = logging.StreamHandler()
+    handler.setFormatter(JsonLogFormatter())
+    logging.basicConfig(level=logging.INFO, handlers=[handler])
+else:
+    logging.basicConfig(
+        level=logging.INFO,
+        format="%(asctime)s %(levelname)s %(name)s %(message)s",
+    )
 logger = logging.getLogger("truck_crm")
+
+if settings.SENTRY_DSN:
+    try:
+        import sentry_sdk
+
+        sentry_sdk.init(dsn=settings.SENTRY_DSN, environment=settings.ENV)
+        logger.info("sentry error tracking enabled")
+    except ImportError:  # pragma: no cover
+        logger.warning("SENTRY_DSN set but sentry-sdk is not installed")
 
 
 @asynccontextmanager
@@ -54,6 +92,9 @@ async def lifespan(app: FastAPI):
 
 app = FastAPI(title="Truck CRM API", version="0.1.0", lifespan=lifespan)
 
+app.add_middleware(SecurityHeadersMiddleware)
+app.add_middleware(RateLimitMiddleware)
+app.add_middleware(AuditContextMiddleware)
 app.add_middleware(
     CORSMiddleware,
     allow_origins=settings.cors_origins_list,
@@ -98,6 +139,7 @@ async def http_exception_handler(request: Request, exc: StarletteHTTPException):
     return JSONResponse(
         status_code=exc.status_code,
         content={"detail": exc.detail, "code": exc.status_code},
+        headers=getattr(exc, "headers", None),
     )
 
 
@@ -122,4 +164,21 @@ async def unhandled_exception_handler(request: Request, exc: Exception):
 
 @app.get("/health")
 def health_check():
-    return {"status": "ok"}
+    from app.core.database import SessionLocal
+
+    db_ok = True
+    try:
+        db = SessionLocal()
+        try:
+            db.execute(text("SELECT 1"))
+        finally:
+            db.close()
+    except Exception:
+        logger.exception("health check: database unreachable")
+        db_ok = False
+    body = {
+        "status": "ok" if db_ok else "degraded",
+        "database": "up" if db_ok else "down",
+        "version": app.version,
+    }
+    return JSONResponse(status_code=200 if db_ok else 503, content=body)

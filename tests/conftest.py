@@ -7,6 +7,8 @@ os.environ.setdefault("ENABLE_SCHEDULER", "false")
 os.environ.setdefault("FILE_STORAGE_DIR", tempfile.mkdtemp(prefix="truckcrm-uploads-"))
 # tests drive the dispatch WebSocket with explicit "poll" messages
 os.environ.setdefault("WS_PUSH_INTERVAL_SECONDS", "30")
+# rate limiting is exercised by dedicated tests that flip it on
+os.environ.setdefault("RATE_LIMIT_ENABLED", "false")
 
 import pytest
 from fastapi.testclient import TestClient

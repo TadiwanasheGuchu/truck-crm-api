@@ -41,6 +41,13 @@ class Settings(BaseSettings):
     # how often the dispatch WebSocket pushes without being asked
     WS_PUSH_INTERVAL_SECONDS: float = 1.0
 
+    # hardening (Phase 10)
+    RATE_LIMIT_ENABLED: bool = True
+    LOGIN_RATE_LIMIT_PER_MINUTE: int = 5
+    API_RATE_LIMIT_PER_MINUTE: int = 300
+    # error tracking: set a DSN and `pip install sentry-sdk` to activate
+    SENTRY_DSN: str = ""
+
     @property
     def cors_origins_list(self) -> list[str]:
         return [o.strip() for o in self.CORS_ORIGINS.split(",") if o.strip()]

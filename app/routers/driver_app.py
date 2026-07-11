@@ -52,10 +52,15 @@ def my_trips(
     """My active and upcoming segments with everything a driver needs on the road."""
     driver_id = _me(current_user)
     segments = upcoming_segments(db, current_user.company_id, driver_id=driver_id)
+    client_ids = {s.trip.client_id for s in segments}
+    clients = {
+        c.id: c
+        for c in db.query(Client).filter(Client.id.in_(client_ids)).all()
+    } if client_ids else {}
     items = []
     for segment in segments:
         trip = segment.trip
-        client = db.query(Client).filter(Client.id == trip.client_id).first()
+        client = clients.get(trip.client_id)
         items.append(
             DriverTripItem(
                 segment_id=segment.id,

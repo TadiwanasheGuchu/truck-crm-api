@@ -1,0 +1,62 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:17-alpine
+        env:
+          POSTGRES_DB: truck_crm_test
+          POSTGRES_USER: truck_crm
+          POSTGRES_PASSWORD: ci_password
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U truck_crm"
+          --health-interval 5s
+          --health-timeout 3s
+          --health-retries 10
+    env:
+      DATABASE_URL: postgresql+psycopg2://truck_crm:ci_password@localhost:5432/truck_crm_test
+      SECRET_KEY: ci-only-secret
+      ENABLE_SCHEDULER: "false"
+      RATE_LIMIT_ENABLED: "false"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+          cache: pip
+      - run: pip install -r requirements.txt
+      - name: Lint
+        run: python -m ruff check app tests
+      - name: Migrations apply cleanly
+        run: python -m alembic upgrade head
+      - name: Migration rollback works
+        run: python -m alembic downgrade -1 && python -m alembic upgrade head
+      - name: Tests
+        run: python -m pytest -q
+
+  audit:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+      - run: pip install pip-audit
+      - name: Dependency vulnerability scan
+        run: pip-audit -r requirements.txt
+
+  build:
+    runs-on: ubuntu-latest
+    needs: [test, audit]
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build image
+        run: docker build -t truck-crm-api:${{ github.sha }} .

@@ -254,7 +254,10 @@ def test_websocket_pushes_status_changes_and_positions(client, admin_headers):
 
 def test_ping_thinning_keeps_one_per_bucket(client, admin_headers, db_session):
     truck = _make_truck(client, admin_headers)
-    old = datetime.now(UTC) - timedelta(days=120)
+    # anchor to the top of the hour so the 15-minute buckets are deterministic
+    old = (datetime.now(UTC) - timedelta(days=120)).replace(
+        minute=0, second=0, microsecond=0
+    )
     pings = [
         # three in the same 15-minute bucket, one in the next
         _ping(-17.0, 31.0, 0) | {"recorded_at": (old + timedelta(minutes=1)).isoformat()},

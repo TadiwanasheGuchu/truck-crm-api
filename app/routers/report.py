@@ -1,28 +1,146 @@
 # app/routers/report.py
+import csv
+import io
 from datetime import datetime
+from typing import Literal
 
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import APIRouter, Depends, HTTPException, Query
+from fastapi.responses import Response
 from sqlalchemy import func
 from sqlalchemy.orm import Session
 
 from app.core.database import get_db
 from app.core.deps import require_roles
+from app.models.audit import AuditLog
 from app.models.finance import FuelPurchase
 from app.models.trip import SegmentStatus, Trip, TripSegment
 from app.models.user import User
+from app.schemas.common import Page
 from app.schemas.finance import (
     FuelEfficiencyReport,
     FuelTaxJurisdiction,
     FuelTaxReport,
 )
-from app.services import billing
+from app.services import analytics, billing
+from app.services.crud import paginate
 
 router = APIRouter(prefix="/reports", tags=["Reports"])
 
 
-@router.get("/fuel-tax", response_model=FuelTaxReport)
+def csv_response(rows: list[dict], filename: str) -> Response:
+    buffer = io.StringIO()
+    if rows:
+        writer = csv.DictWriter(buffer, fieldnames=list(rows[0].keys()))
+        writer.writeheader()
+        writer.writerows(rows)
+    return Response(
+        content=buffer.getvalue(),
+        media_type="text/csv",
+        headers={"Content-Disposition": f'attachment; filename="{filename}"'},
+    )
+
+
+# ---------- analytics (Phase 10) ----------
+
+
+@router.get("/dashboard")
+def dashboard(
+    date_from: datetime | None = None,
+    date_to: datetime | None = None,
+    current_user: User = Depends(require_roles("admin", "dispatcher")),
+    db: Session = Depends(get_db),
+):
+    """Company KPIs for a date range (defaults: last 30 days)."""
+    return analytics.dashboard(db, current_user.company_id, date_from, date_to)
+
+
+@router.get("/trucks")
+def trucks_report(
+    date_from: datetime | None = None,
+    date_to: datetime | None = None,
+    format: Literal["json", "csv"] = "json",
+    current_user: User = Depends(require_roles("admin", "dispatcher")),
+    db: Session = Depends(get_db),
+):
+    """Per-truck profitability: revenue share, fuel, maintenance, margin."""
+    rows = analytics.truck_report(db, current_user.company_id, date_from, date_to)
+    if format == "csv":
+        return csv_response(rows, "trucks-report.csv")
+    return rows
+
+
+@router.get("/drivers")
+def drivers_report(
+    date_from: datetime | None = None,
+    date_to: datetime | None = None,
+    format: Literal["json", "csv"] = "json",
+    current_user: User = Depends(require_roles("admin", "dispatcher")),
+    db: Session = Depends(get_db),
+):
+    """Per-driver output: segments, km, revenue generated, pay, driving hours."""
+    rows = analytics.driver_report(db, current_user.company_id, date_from, date_to)
+    if format == "csv":
+        return csv_response(rows, "drivers-report.csv")
+    return rows
+
+
+@router.get("/clients")
+def clients_report(
+    date_from: datetime | None = None,
+    date_to: datetime | None = None,
+    format: Literal["json", "csv"] = "json",
+    current_user: User = Depends(require_roles("admin", "dispatcher")),
+    db: Session = Depends(get_db),
+):
+    """Per-client volume, revenue and payment behaviour."""
+    rows = analytics.client_report(db, current_user.company_id, date_from, date_to)
+    if format == "csv":
+        return csv_response(rows, "clients-report.csv")
+    return rows
+
+
+@router.get("/audit-log")
+def audit_log(
+    entity_type: str | None = None,
+    action: Literal["insert", "update", "delete"] | None = None,
+    user_id: int | None = None,
+    limit: int = Query(50, ge=1, le=200),
+    offset: int = Query(0, ge=0),
+    current_user: User = Depends(require_roles("admin")),
+    db: Session = Depends(get_db),
+) -> Page[dict]:
+    """Every mutation with actor and before/after diff (admins only)."""
+    query = (
+        db.query(AuditLog)
+        .filter(AuditLog.company_id == current_user.company_id)
+        .order_by(AuditLog.id.desc())
+    )
+    if entity_type is not None:
+        query = query.filter(AuditLog.entity_type == entity_type)
+    if action is not None:
+        query = query.filter(AuditLog.action == action)
+    if user_id is not None:
+        query = query.filter(AuditLog.user_id == user_id)
+    items, total = paginate(query, limit, offset)
+    rows = [
+        {
+            "id": row.id,
+            "user_id": row.user_id,
+            "action": row.action,
+            "entity_type": row.entity_type,
+            "entity_id": row.entity_id,
+            "changes": row.changes,
+            "created_at": row.created_at,
+        }
+        for row in items
+    ]
+    return Page(items=rows, total=total, limit=limit, offset=offset)
+
+
+@router.get("/fuel-tax", response_model=None)
 def fuel_tax_report(
     quarter: str,
+    format: Literal["json", "csv"] = "json",
     current_user: User = Depends(require_roles("admin", "dispatcher")),
     db: Session = Depends(get_db),
 ):
@@ -85,7 +203,7 @@ def fuel_tax_report(
             )
     jurisdictions.sort(key=lambda j: j.jurisdiction)
 
-    return FuelTaxReport(
+    report = FuelTaxReport(
         quarter=quarter.upper(),
         period_start=start,
         period_end=end,
@@ -93,6 +211,12 @@ def fuel_tax_report(
         total_litres=round(sum(j.litres for j in jurisdictions), 2),
         total_distance_km=round(sum(j.distance_km for j in jurisdictions), 2),
     )
+    if format == "csv":
+        return csv_response(
+            [j.model_dump(mode="json") for j in report.jurisdictions],
+            f"fuel-tax-{report.quarter}.csv",
+        )
+    return report
 
 
 @router.get("/fuel-efficiency", response_model=FuelEfficiencyReport)

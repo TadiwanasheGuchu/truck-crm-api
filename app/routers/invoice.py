@@ -3,7 +3,7 @@ from datetime import UTC, datetime, timedelta
 from decimal import Decimal
 
 from fastapi import APIRouter, Depends, HTTPException, Query
-from sqlalchemy.orm import Session
+from sqlalchemy.orm import Session, selectinload
 
 from app.core.database import get_db
 from app.core.deps import require_roles
@@ -191,6 +191,7 @@ def list_invoices(
     _refresh_company_statuses(db, current_user.company_id)
     query = (
         db.query(Invoice)
+        .options(selectinload(Invoice.line_items), selectinload(Invoice.payments))
         .filter(Invoice.company_id == current_user.company_id)
         .order_by(Invoice.created_at.desc())
     )

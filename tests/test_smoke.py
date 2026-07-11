@@ -5,7 +5,9 @@ from tests.conftest import register_company
 def test_health(client):
     r = client.get("/health")
     assert r.status_code == 200
-    assert r.json() == {"status": "ok"}
+    body = r.json()
+    assert body["status"] == "ok"
+    assert body["database"] == "up"
 
 
 def test_register_and_company_me(client):

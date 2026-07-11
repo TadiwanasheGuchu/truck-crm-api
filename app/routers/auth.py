@@ -1,5 +1,5 @@
 # app/routers/auth.py
-from datetime import UTC, datetime
+from datetime import UTC, datetime, timedelta
 
 import jwt
 from fastapi import APIRouter, Depends, HTTPException, status
@@ -56,10 +56,33 @@ def register(payload: RegisterRequest, db: Session = Depends(get_db)):
     )
 
 
+LOCKOUT_THRESHOLD = 5
+
+
 @router.post("/login", response_model=TokenResponse)
 def login(form: OAuth2PasswordRequestForm = Depends(), db: Session = Depends(get_db)):
     user = db.query(User).filter(User.username == form.username).first()
+
+    if user is not None and user.locked_until is not None:
+        locked_until = user.locked_until
+        if locked_until.tzinfo is None:
+            locked_until = locked_until.replace(tzinfo=UTC)
+        if locked_until > datetime.now(UTC):
+            retry_in = int((locked_until - datetime.now(UTC)).total_seconds()) + 1
+            raise HTTPException(
+                status_code=status.HTTP_429_TOO_MANY_REQUESTS,
+                detail="Account temporarily locked after repeated failed logins",
+                headers={"Retry-After": str(retry_in)},
+            )
+
     if not user or not verify_password(form.password, user.password_hash):
+        if user:
+            # exponential backoff: 1 min after the 5th failure, doubling after
+            user.failed_login_count += 1
+            if user.failed_login_count >= LOCKOUT_THRESHOLD:
+                minutes = 2 ** (user.failed_login_count - LOCKOUT_THRESHOLD)
+                user.locked_until = datetime.now(UTC) + timedelta(minutes=minutes)
+            db.commit()
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
             detail="Incorrect username or password",
@@ -67,6 +90,11 @@ def login(form: OAuth2PasswordRequestForm = Depends(), db: Session = Depends(get
         )
     if not user.is_active:
         raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Account is disabled")
+
+    if user.failed_login_count or user.locked_until:
+        user.failed_login_count = 0
+        user.locked_until = None
+        db.commit()
 
     return TokenResponse(
         access_token=create_access_token(user.id),

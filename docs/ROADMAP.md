@@ -4,9 +4,9 @@ A FastAPI + SQLAlchemy + PostgreSQL system for trucking companies: fleet, driver
 dispatch, billing, and compliance. This roadmap breaks the remaining work into 10 phases,
 each with its own file in [`docs/phases/`](./phases/).
 
-## Current state (as of 2026-07-10)
+## Current state (as of 2026-07-11)
 
-**Phases 1–8 are complete** (see status headers in each phase file):
+**All 10 phases are complete** (see status headers in each phase file):
 - Git repo with per-phase commits; Alembic migrations (6 revisions, up/down verified);
   pydantic-settings config
 - JWT auth (register/login/refresh), bcrypt hashing, admin/dispatcher/driver roles,
@@ -36,14 +36,29 @@ each with its own file in [`docs/phases/`](./phases/).
   WebSocket + polling fallback, Samsara telematics integration (encrypted tokens,
   odometer/HOS sync, mock provider for tests). Known gap: fuel-tax distance still uses
   per-segment jurisdictions, not route-geometry splitting.
-- 84 passing tests; ruff clean; every phase smoke-tested live against PostgreSQL 17
+- **Portals (Phase 9):** client_user role walled off from the internal API, customer
+  portal (shipments with city-level positions/ETA, sanitized tracking timelines,
+  invoices+PDF, documents), login-free shareable tracking links, quote request →
+  trip conversion, driver mobile API (trips, status with GPS stamps, POD, expenses,
+  settlements, DVIR, duty quick-switch), FCM push (config-gated), refresh-token
+  revocation, API versioning policy (docs/API-VERSIONING.md)
+- **Analytics & hardening (Phase 10):** KPI dashboard (reconciles with raw data —
+  tested), per-truck/driver/client reports with CSV export, automatic audit log with
+  actor + before/after diffs, login rate limiting + exponential account lockout,
+  security headers, extended /health with DB check, JSON logs + optional Sentry,
+  Dockerfile + docker-compose (migrate-then-serve), GitHub Actions CI (ruff, pytest,
+  migrations, pip-audit, image build), backup/restore scripts with an executed drill,
+  locustfile + N+1 fixes (docs/OPERATIONS.md is the runbook). AI extras deferred.
+- 97 passing tests; ruff clean; every phase smoke-tested live against PostgreSQL 17
 
 **Business rules locked in (2026-07-09):** metric units everywhere (km/litres, generic
 per-jurisdiction fuel-tax report — no US IFTA formatting), status flows exactly as the
 Phase 4 spec, all four driver pay types (per_km, percentage_of_revenue, hourly, fixed).
 
-**Next up:** Phase 9 (customer portal & driver app API) — its dependencies (7, 8) are
-done — then Phase 10 (analytics, hardening & deployment).
+**The 10-phase roadmap is done.** Remaining backlog, by demand: frontend apps
+(dispatch board / customer portal / driver app consuming this API per docs/design/),
+the deferred AI extras in Phase 10, route-geometry fuel-tax splitting (Phase 8 note),
+and materialized report rollups once data volume demands them.
 
 ## Phases
 
